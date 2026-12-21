@@ -1,0 +1,6 @@
+{
+  "name": "TNV News",
+  "description": "Digital news and community journalism platform for Tamil Nadu Volunteers (TNV) featuring district-wise news across 35 districts, editorial moderation, and reader engagement.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

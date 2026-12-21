@@ -1,0 +1,93 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-tnv-green: #176B3A;
+  --color-tnv-green-dark: #104D2B;
+  --color-tnv-green-deep: #0B361E;
+  --color-tnv-yellow: #FACC15;
+  --color-tnv-yellow-hover: #EAB308;
+  --color-tnv-canvas: #F7F9F5;
+  --color-tnv-dark: #121212;
+  --color-tnv-dark-surface: #1A1E1B;
+  --color-tnv-dark-elevated: #222723;
+  --font-serif: "Playfair Display", Georgia, Cambria, serif;
+  --font-sans: "Public Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  color-scheme: light;
+}
+
+.dark {
+  color-scheme: dark;
+}
+
+html {
+  font-family: var(--font-sans);
+  scroll-behavior: smooth;
+}
+
+body {
+  overflow-x: hidden;
+}
+
+/* Broadsheet editorial helpers */
+.headline-balance {
+  text-wrap: balance;
+}
+
+.editorial-prose p {
+  margin-bottom: 1.25rem;
+  line-height: 1.75;
+}
+
+.editorial-prose p:first-of-type::first-letter {
+  font-family: var(--font-serif);
+  font-size: 3.1rem;
+  line-height: 0.82;
+  float: left;
+  margin-right: 0.6rem;
+  margin-top: 0.25rem;
+  font-weight: 700;
+  color: #176B3A;
+}
+
+.dark .editorial-prose p:first-of-type::first-letter {
+  color: #FACC15;
+}
+
+/* Subtle scrollbar for sidebar and tables */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(23, 107, 58, 0.25);
+  border-radius: 3px;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(250, 204, 21, 0.25);
+}
+
+@keyframes tnv-live-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.92); }
+}
+
+.animate-live-pulse {
+  animation: tnv-live-pulse 1.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-live-pulse {
+    animation: none;
+  }
+}

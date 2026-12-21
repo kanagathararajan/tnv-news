@@ -1,0 +1,69 @@
+import { UserRole, ArticleStatus } from '../types';
+
+export const BRAND_LOGO_URL =
+  '/assets/aistudio/WhatsApp_Image_2026-12-21_at_6.51.03_PM_2e043976.jpeg';
+
+export const THEME_COLORS = {
+  primaryGreen: '#176B3A',
+  darkGreen: '#104D2B',
+  deepGreen: '#0B361E',
+  accentYellow: '#FACC15',
+  white: '#FFFFFF',
+  lightBg: '#F7F9F5',
+  darkBg: '#121212',
+} as const;
+
+export const ROLE_LABELS: Record<UserRole, string> = {
+  reader: 'Reader',
+  volunteer_author: 'Volunteer Author',
+  district_admin: 'District Admin',
+  super_admin: 'Super Admin',
+};
+
+export const ROLE_SHORT_LABELS: Record<UserRole, string> = {
+  reader: 'Reader',
+  volunteer_author: 'Author',
+  district_admin: 'District Admin',
+  super_admin: 'Super Admin',
+};
+
+export const ARTICLE_STATUS_LABELS: Record<ArticleStatus, string> = {
+  pending: 'Pending Review',
+  approved: 'Approved',
+  rejected: 'Rejected',
+};
+
+export const ALL_NEWS_CATEGORY = 'All News' as const;
+
+export const ARTICLE_CATEGORIES = [
+  'Education',
+  'Healthcare',
+  'Sports',
+  'Environment',
+  'Natural Disasters',
+  'Government Schemes',
+  'Social Welfare',
+  'Infrastructure',
+  'Community Events',
+  'Volunteer Activities',
+] as const;
+
+export type ArticleCategory = (typeof ARTICLE_CATEGORIES)[number];
+
+export const CATEGORY_NAV_ITEMS = [
+  ALL_NEWS_CATEGORY,
+  ...ARTICLE_CATEGORIES,
+] as const;
+
+export type SelectedCategory = (typeof CATEGORY_NAV_ITEMS)[number];
+
+/**
+ * Config flag: the exact permission distinction between Reader and Volunteer Author
+ * can be toggled centrally when finalized by the project owner.
+ */
+export const PLATFORM_CONFIG = {
+  allowReadersToSubmitArticles: false,
+  mockNetworkDelayMs: 220,
+  demoNoticeText:
+    'Demonstration Edition — Fictional sample reports & simulated frontend authentication. No backend or database connected.',
+} as const;
