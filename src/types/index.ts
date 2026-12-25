@@ -10,7 +10,7 @@ export type UserRole =
   | 'district_admin'
   | 'super_admin';
 
-export type ArticleStatus = 'pending' | 'approved' | 'rejected';
+export type ArticleStatus = 'draft' | 'pending' | 'approved' | 'rejected' | 'removed';
 
 export interface District {
   id: string;
@@ -29,9 +29,11 @@ export interface User {
   role: UserRole;
   avatarInitials: string;
   avatarColor: string;
+  avatarUrl?: string;
   preferredDistrictIds: string[];
-  primaryDistrictId?: string | null;
-  secondaryDistrictId?: string | null;
+  assignedDistrictIds: string[];
+  /** Optional explicit grant allowing a Super Admin account to write/submit articles. */
+  hasAuthorPermission?: boolean;
   bio?: string;
   joinedAt: string;
   isDemoAccount?: boolean;
@@ -80,6 +82,10 @@ export interface Article {
   readTimeMinutes: number;
   status: ArticleStatus;
   rejectionReason?: string;
+  deletionReason?: string;
+  removedAt?: string;
+  removedByUserId?: string;
+  removedByName?: string;
   isFeatured: boolean; // Manually selected by Super Admin for Hero Carousel
   isTopStory: boolean; // Manually selected by Super Admin independently of Featured
   isTrending?: boolean; // Deprecated static flag; trending is computed from 24h likeEvents
@@ -105,6 +111,13 @@ export interface BreakingNewsState {
   updatedByName: string;
 }
 
+export type NotificationType =
+  | 'published'
+  | 'submission'
+  | 'moderation'
+  | 'report'
+  | 'escalation';
+
 export interface AppNotification {
   id: string;
   userId: string; // '*' for global/role-relevant or specific userId
@@ -114,12 +127,13 @@ export interface AppNotification {
   message: string;
   createdAt: string;
   readByUserIds: string[];
+  type?: NotificationType;
+  eventKey?: string;
 }
 
 export interface DistrictAssignmentPayload {
   adminUserId: string;
-  primaryDistrictId: string;
-  secondaryDistrictId: string | null;
+  assignedDistrictIds: string[];
 }
 
 export interface ArticleSubmissionPayload {
@@ -143,6 +157,44 @@ export interface ToastMessage {
   title: string;
   description?: string;
   variant: 'success' | 'info' | 'warning' | 'error';
+}
+
+export type ReportReason =
+  | 'False or inaccurate information'
+  | 'Misleading headline or content'
+  | 'Inappropriate content'
+  | 'Incorrect facts or statistics'
+  | 'Copyright concerns'
+  | 'Duplicate news'
+  | 'Other';
+
+export type ReportStatus =
+  | 'new'
+  | 'under_review'
+  | 'resolved'
+  | 'escalated';
+
+export interface ArticleReport {
+  id: string;
+  articleId: string;
+  articleTitle: string;
+  districtId: string;
+  reporterUserId: string;
+  reporterName: string;
+  reporterEmail: string;
+  reporterIsAnonymous: boolean;
+  reason: ReportReason;
+  explanation: string;
+  submittedAt: string;
+  status: ReportStatus;
+  reviewedByUserId?: string;
+  reviewedByName?: string;
+  reviewedAt?: string;
+  resolutionNote?: string;
+  deletionReason?: string;
+  actionTaken?: 'article_removed';
+  escalatedToSuperAdmin?: boolean;
+  escalatedAt?: string;
 }
 
 export interface ApiResult<T> {

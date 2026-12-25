@@ -1,44 +1,69 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
+import { Calendar } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { formatKolkataDate, getAuthorizedBreakingNewsArticle } from '../../utils/newsLogic';
 
 export function BreakingNewsBanner() {
-  const { breakingNews } = useApp();
+  const { breakingNews, articles } = useApp();
+  const [now, setNow] = useState<Date>(() => new Date());
 
-  if (!breakingNews.isActive) return null;
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setNow(new Date());
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
-  const targetHref = breakingNews.articleId
-    ? `/article/${breakingNews.articleId}`
+  const activeBreakingArticle = getAuthorizedBreakingNewsArticle(breakingNews, articles);
+  const targetHref = activeBreakingArticle
+    ? `/article/${activeBreakingArticle.id}`
     : '/breaking';
+
+  const dateText = formatKolkataDate(now, true);
+  const fullDateText = formatKolkataDate(now, false);
 
   return (
     <div
-      className="bg-[#0F2417] dark:bg-[#0C1911] border-b border-[#FACC15]/40 text-white"
+      className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 mb-5 border-b border-[#DCD6C8] dark:border-[#2A332C]"
       role="region"
-      aria-label="Breaking News Alert"
+      aria-label="Breaking news and current date"
     >
-      <div className="max-w-[1440px] mx-auto px-4 lg:px-6 py-2 flex items-center gap-3 min-w-0">
-        <span className="inline-flex items-center gap-1.5 shrink-0 px-2 py-0.5 rounded-sm bg-[#DC2626] text-white text-[11px] font-bold tracking-wider">
-          <span className="h-1.5 w-1.5 rounded-full bg-white animate-live-pulse" aria-hidden="true" />
-          BREAKING
-        </span>
-        <span className="text-[#FACC15]/60 hidden sm:inline shrink-0" aria-hidden="true">
-          |
-        </span>
-        <Link
-          to={targetHref}
-          className="text-xs sm:text-sm font-medium text-white/95 hover:text-[#FACC15] transition-colors truncate flex-1 min-w-0"
-        >
-          {breakingNews.headline}
-        </Link>
-        <Link
-          to="/breaking"
-          className="hidden md:inline-flex items-center gap-1 text-xs font-semibold text-[#FACC15] hover:underline shrink-0 whitespace-nowrap"
-        >
-          Breaking News
-          <ArrowRight className="h-3.5 w-3.5" />
-        </Link>
-      </div>
+      {/* Left: Crisp rectangular Breaking News label + headline (Super Admin authorized approved article only) */}
+      {activeBreakingArticle ? (
+        <div className="flex items-center gap-3 min-w-0 flex-1">
+          <span className="inline-flex items-center shrink-0 px-2.5 py-1 rounded-[2px] bg-[#B91C1C] text-white text-[11px] font-bold uppercase tracking-wider">
+            Breaking News
+          </span>
+          <span
+            className="text-[#C7C0B0] dark:text-[#3D4B40] hidden sm:inline shrink-0 select-none"
+            aria-hidden="true"
+          >
+            |
+          </span>
+          <Link
+            to={targetHref}
+            className="text-[13.5px] font-semibold text-[#18221B] dark:text-white hover:text-[#064B2F] dark:hover:text-[#F5C400] hover:underline underline-offset-2 transition-colors truncate min-w-0"
+          >
+            {breakingNews.headline}
+          </Link>
+        </div>
+      ) : (
+        <div className="text-xs font-medium text-[#626B64] dark:text-[#98A69B]">
+          Tamil Nadu Volunteers · Digital Edition
+        </div>
+      )}
+
+      {/* Right: Subtle Asia/Kolkata date with calendar icon */}
+      <time
+        dateTime={now.toISOString()}
+        title={`Current date in Asia/Kolkata (IST): ${fullDateText}`}
+        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#626B64] dark:text-[#A4B0A6] whitespace-nowrap tabular-nums shrink-0 self-start sm:self-auto"
+      >
+        <Calendar className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+        <span className="sm:hidden">{dateText}</span>
+        <span className="hidden sm:inline">{fullDateText}</span>
+      </time>
     </div>
   );
 }

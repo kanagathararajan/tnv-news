@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { SearchBar } from '../../components/common/SearchBar';
@@ -16,12 +16,17 @@ import {
 
 export function SearchResultsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialQuery = searchParams.get('q') ?? '';
-  const [query, setQuery] = useState(initialQuery);
+  const urlQuery = searchParams.get('q') ?? '';
+  const [query, setQuery] = useState(urlQuery);
   const [sortBy, setSortBy] = useState<SortOption>('latest');
   const [selectedMonth, setSelectedMonth] = useState<string>('all');
   const [selectedYear, setSelectedYear] = useState<string>('all');
   const { articles, selectedCategory, setSelectedCategory } = useApp();
+
+  // Keep input and results in sync when URL ?q= changes (Header search, links, Back/Forward)
+  useEffect(() => {
+    setQuery(urlQuery);
+  }, [urlQuery]);
 
   const approvedArticles = useMemo(
     () => articles.filter((a) => a.status === 'approved'),
@@ -55,7 +60,7 @@ export function SearchResultsPage() {
 
   const handleClearFilters = () => {
     setQuery('');
-    setSearchParams({});
+    setSearchParams({}, { replace: true });
     setSelectedCategory(ALL_NEWS_CATEGORY);
     setSelectedMonth('all');
     setSelectedYear('all');
@@ -68,33 +73,34 @@ export function SearchResultsPage() {
         <h1 className="font-serif text-3xl font-bold text-[#104D2B] dark:text-white">
           Search Archive
         </h1>
-        <SearchBar
-          value={query}
-          onChange={(val) => {
-            setQuery(val);
-            setSearchParams(val ? { q: val } : {});
-          }}
-          placeholder="Search headlines, districts, categories, or authors…"
-          className="max-w-xl"
-        />
-        <NewsFilterBar
-          sortBy={sortBy}
-          onSortChange={setSortBy}
-          selectedMonth={selectedMonth}
-          selectedYear={selectedYear}
-          availableYears={availableYears}
-          onApplyDateFilter={(m, y) => {
-            setSelectedMonth(m);
-            setSelectedYear(y);
-          }}
-          onClearDateFilter={() => {
-            setSelectedMonth('all');
-            setSelectedYear('all');
-          }}
-          resultCount={results.length}
-          selectedCategory={selectedCategory}
-          onResetCategory={() => setSelectedCategory(ALL_NEWS_CATEGORY)}
-        />
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <SearchBar
+            value={query}
+            onChange={(val) => {
+              setQuery(val);
+              setSearchParams(val ? { q: val } : {}, { replace: true });
+            }}
+            placeholder="Search headlines, districts, categories, or authors…"
+            className="w-full lg:max-w-md"
+          />
+          <NewsFilterBar
+            sortBy={sortBy}
+            onSortChange={setSortBy}
+            selectedMonth={selectedMonth}
+            selectedYear={selectedYear}
+            availableYears={availableYears}
+            onApplyDateFilter={(m, y) => {
+              setSelectedMonth(m);
+              setSelectedYear(y);
+            }}
+            onClearDateFilter={() => {
+              setSelectedMonth('all');
+              setSelectedYear('all');
+            }}
+            selectedCategory={selectedCategory}
+            onResetCategory={() => setSelectedCategory(ALL_NEWS_CATEGORY)}
+          />
+        </div>
         {query.trim() && (
           <p className="text-xs text-[#556357] dark:text-[#9FAEA1]">
             Showing matches for “{query.trim()}”
@@ -111,7 +117,7 @@ export function SearchResultsPage() {
               <button
                 type="button"
                 onClick={handleClearFilters}
-                className="px-4 py-2 text-xs font-semibold rounded-sm bg-[#176B3A] hover:bg-[#104D2B] text-white cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold rounded-sm bg-[#063F22] hover:bg-[#042915] text-white cursor-pointer"
               >
                 Clear Filters
               </button>

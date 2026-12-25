@@ -2,14 +2,16 @@ import { Link } from 'react-router-dom';
 import { Radio, ArrowRight, ShieldAlert } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { getDistrictName } from '../../mock/districts';
-import { formatRelativeTime } from '../../utils/newsLogic';
+import { formatRelativeTime, getAuthorizedBreakingNewsArticle } from '../../utils/newsLogic';
 import { EditorialImage } from '../../components/common/EditorialImage';
 import { EmptyState } from '../../components/common/States';
 
 export function LiveNewsPage() {
   const { breakingNews, articles, currentUser } = useApp();
 
-  if (!breakingNews.isActive) {
+  const featuredLive = getAuthorizedBreakingNewsArticle(breakingNews, articles);
+
+  if (!breakingNews.isActive || !featuredLive) {
     return (
       <div className="py-6">
         <EmptyState
@@ -19,7 +21,7 @@ export function LiveNewsPage() {
             <div className="flex flex-wrap justify-center gap-3">
               <Link
                 to="/"
-                className="px-4 py-2 text-sm font-semibold rounded-sm bg-[#176B3A] text-white hover:bg-[#104D2B]"
+                className="px-4 py-2 text-sm font-semibold rounded-sm bg-[#063F22] text-white hover:bg-[#042915]"
               >
                 Return to Home
               </Link>
@@ -37,10 +39,6 @@ export function LiveNewsPage() {
       </div>
     );
   }
-
-  const featuredLive =
-    articles.find((a) => a.id === breakingNews.articleId) ??
-    articles.find((a) => a.isLiveUpdate);
 
   return (
     <div className="space-y-8">

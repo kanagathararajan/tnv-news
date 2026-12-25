@@ -1,64 +1,77 @@
-import { useNavigate, useLocation } from 'react-router-dom';
-import { MapPin } from 'lucide-react';
-import { GENERAL_DISTRICT, OPERATIONAL_DISTRICTS } from '../../mock/districts';
+import { useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { ChevronDown, MapPin } from 'lucide-react';
+import { OPERATIONAL_DISTRICTS } from '../../mock/districts';
 
 interface DistrictDropdownProps {
   onSelect?: () => void;
-  compact?: boolean;
 }
 
-export function DistrictDropdown({ onSelect, compact = false }: DistrictDropdownProps) {
-  const navigate = useNavigate();
+export function DistrictDropdown({ onSelect }: DistrictDropdownProps) {
   const location = useLocation();
+  const isDistrictRoute = location.pathname.startsWith('/district/');
+  const [expanded, setExpanded] = useState<boolean>(isDistrictRoute);
 
-  const currentSlug = location.pathname.startsWith('/district/')
+  const currentSlug = isDistrictRoute
     ? location.pathname.replace('/district/', '').split('/')[0]
-    : location.pathname === '/general'
-      ? GENERAL_DISTRICT.slug
-      : '';
-
-  const handleChange = (value: string) => {
-    if (!value) return;
-    if (value === GENERAL_DISTRICT.slug) {
-      navigate('/general');
-    } else {
-      navigate(`/district/${value}`);
-    }
-    onSelect?.();
-  };
+    : '';
 
   return (
-    <div className={compact ? '' : 'space-y-1.5'}>
-      {!compact && (
-        <label
-          htmlFor="sidebar-district-select"
-          className="flex items-center gap-1.5 text-xs font-semibold text-[#104D2B] dark:text-[#FACC15] tracking-wide"
-        >
-          <MapPin className="h-3.5 w-3.5" />
-          Browse District (35 + General)
-        </label>
-      )}
-      <select
-        id="sidebar-district-select"
-        aria-label="Select Tamil Nadu district"
-        value={currentSlug}
-        onChange={(e) => handleChange(e.target.value)}
-        className="w-full h-9 px-2.5 text-sm rounded-sm bg-white dark:bg-[#1E241F] border border-[#C6D1C4] dark:border-[#344036] text-[#141A15] dark:text-[#EEF2EC] focus:outline-none focus:border-[#176B3A] dark:focus:border-[#FACC15] cursor-pointer"
+    <div className="space-y-1">
+      <button
+        type="button"
+        onClick={() => setExpanded((prev) => !prev)}
+        aria-expanded={expanded}
+        aria-controls="sidebar-districts-list"
+        className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-[4px] text-[14px] font-medium border-l-[3px] transition-colors cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-[#064B2F] dark:focus-visible:outline-[#F5C400] ${
+          isDistrictRoute || expanded
+            ? 'border-[#064B2F] dark:border-[#F5C400] bg-[#EAF1EC] dark:bg-[#193022] text-[#064B2F] dark:text-[#F5C400] font-semibold'
+            : 'border-transparent text-[#243027] dark:text-[#DCE4DD] hover:bg-[#EFECE3] dark:hover:bg-[#1E2620]'
+        }`}
       >
-        <option value="" disabled>
-          Choose a district…
-        </option>
-        <option value={GENERAL_DISTRICT.slug}>
-          General Tamil Nadu News
-        </option>
-        <optgroup label="35 Operational Districts">
-          {OPERATIONAL_DISTRICTS.map((district) => (
-            <option key={district.id} value={district.slug}>
-              {district.name}
-            </option>
-          ))}
-        </optgroup>
-      </select>
+        <span className="flex items-center gap-3 min-w-0">
+          <MapPin className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          <span className="leading-tight">Tamil Nadu Districts</span>
+        </span>
+        <ChevronDown
+          className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
+            expanded ? 'rotate-180' : ''
+          }`}
+          strokeWidth={1.75}
+          aria-hidden="true"
+        />
+      </button>
+
+      {expanded && (
+        <div
+          id="sidebar-districts-list"
+          className="mt-1 ml-3 pl-2 border-l border-[#D8D3C5] dark:border-[#2C362E] max-h-[300px] overflow-y-auto space-y-0.5 pr-1"
+          role="region"
+          aria-label="Tamil Nadu districts list"
+        >
+          <p className="px-2.5 pt-1.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[#626B64] dark:text-[#8E9B90]">
+            35 Districts
+          </p>
+
+          {OPERATIONAL_DISTRICTS.map((district) => {
+            const active = currentSlug === district.slug;
+            return (
+              <Link
+                key={district.id}
+                to={`/district/${district.slug}`}
+                onClick={onSelect}
+                className={`block px-2.5 py-1.5 rounded-[4px] text-[13px] transition-colors ${
+                  active
+                    ? 'bg-[#064B2F] text-white font-semibold'
+                    : 'text-[#2D3B30] dark:text-[#C8D3CA] hover:bg-[#EFECE3] dark:hover:bg-[#202822]'
+                }`}
+              >
+                {district.name}
+              </Link>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

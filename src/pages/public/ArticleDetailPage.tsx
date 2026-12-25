@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Bookmark, Heart, Share2, MessageSquare, CornerDownRight, ArrowLeft } from 'lucide-react';
+import { Bookmark, Flag, Heart, Share2, MessageSquare, CornerDownRight, ArrowLeft } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { getDistrictById, getDistrictName } from '../../mock/districts';
 import {
+  canUserEditArticle,
+  canUserViewArticle,
   formatRelativeTime,
   formatShortDate,
   getArticleCommentCount,
@@ -11,12 +13,14 @@ import {
 } from '../../utils/newsLogic';
 import { EditorialImage } from '../../components/common/EditorialImage';
 import { ArticleCard } from '../../components/news/ArticleCard';
-import { EmptyState } from '../../components/common/States';
-import { RoleBadge } from '../../components/common/StatusBadge';
+import { ReportArticleModal } from '../../components/news/ReportArticleModal';
+import { EmptyState, LoadingSkeleton } from '../../components/common/States';
+import { RoleBadge, StatusBadge } from '../../components/common/StatusBadge';
 
 export function ArticleDetailPage() {
   const { id } = useParams();
   const {
+    isHydrating,
     articles,
     comments,
     currentUser,
@@ -31,16 +35,20 @@ export function ArticleDetailPage() {
   const [commentText, setCommentText] = useState('');
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
   const [replyText, setReplyText] = useState('');
+  const [reportModalOpen, setReportModalOpen] = useState(false);
 
-  const article = articles.find((a) => a.id === id);
+  const rawArticle = articles.find((a) => a.id === id);
+  const isAuthorizedToView = canUserViewArticle(currentUser, rawArticle);
+  const article = isAuthorizedToView ? rawArticle : undefined;
+  const isApproved = article?.status === 'approved';
 
   const articleComments = useMemo(
-    () => comments.filter((c) => c.articleId === id),
-    [comments, id],
+    () => (isApproved ? comments.filter((c) => c.articleId === id) : []),
+    [comments, id, isApproved],
   );
 
   const sameDistrictArticles = useMemo(() => {
-    if (!article) return [];
+    if (!article || !isApproved) return [];
     return articles
       .filter(
         (a) =>
@@ -49,10 +57,10 @@ export function ArticleDetailPage() {
           a.districtId === article.districtId,
       )
       .slice(0, 3);
-  }, [articles, article]);
+  }, [articles, article, isApproved]);
 
   const relatedArticles = useMemo(() => {
-    if (!article) return [];
+    if (!article || !isApproved) return [];
     return articles
       .filter(
         (a) =>
@@ -61,21 +69,31 @@ export function ArticleDetailPage() {
           a.districtId !== article.districtId,
       )
       .slice(0, 3);
-  }, [articles, article]);
+  }, [articles, article, isApproved]);
+
+  if (isHydrating) {
+    return (
+      <div className="max-w-[780px] mx-auto py-6">
+        <LoadingSkeleton rows={5} />
+      </div>
+    );
+  }
 
   if (!article) {
     return (
       <EmptyState
         title="Article not found"
-        description="The requested report may have been removed or the demonstration link is invalid."
+        description="The requested article is unavailable or requires authorized access."
         action={
-          <Link to="/" className="px-4 py-2 text-sm font-semibold rounded-sm bg-[#176B3A] text-white">
+          <Link to="/" className="px-4 py-2 text-sm font-semibold rounded-sm bg-[#063F22] text-white">
             Back to Home
           </Link>
         }
       />
     );
   }
+
+  const canEdit = canUserEditArticle(currentUser, article);
 
   const district = getDistrictById(article.districtId);
   const districtName = getDistrictName(article.districtId);
@@ -120,6 +138,39 @@ export function ArticleDetailPage() {
           More from {districtName}
         </Link>
 
+        {/* Authorized Preview Banner for unpublished articles */}
+        {!isApproved && (
+          <div
+            role="status"
+            className="mb-6 p-4 rounded-sm bg-[#FEF9E6] dark:bg-[#2F250B] border border-[#F2DC86] dark:border-[#6A5212] flex flex-wrap items-center justify-between gap-3"
+          >
+            <div className="space-y-1 min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusBadge status={article.status} />
+                <span className="text-xs font-semibold text-[#714D00] dark:text-[#FACC15]">
+                  Authorized Preview — Not Published
+                </span>
+              </div>
+              <p className="text-xs text-[#6B4A00] dark:text-[#E5D38E]">
+                This article is visible only to authorized reviewers or its author. Reader engagement and reporting actions are disabled until approved.
+              </p>
+              {article.status === 'rejected' && article.rejectionReason && (
+                <p className="text-xs font-medium text-[#991B1B] dark:text-[#FCA5A5] pt-0.5">
+                  Rejection feedback: {article.rejectionReason}
+                </p>
+              )}
+            </div>
+            {canEdit && (
+              <Link
+                to={`/author?edit=${article.id}`}
+                className="inline-flex items-center px-3 py-1.5 text-xs font-semibold rounded-sm bg-[#063F22] text-white hover:bg-[#042915] whitespace-nowrap"
+              >
+                Edit Submission
+              </Link>
+            )}
+          </div>
+        )}
+
         {/* Article header */}
         <header className="space-y-4">
           <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#176B3A] dark:text-[#FACC15]">
@@ -146,44 +197,57 @@ export function ArticleDetailPage() {
                 {article.authorName}
               </p>
               <p className="text-xs text-[#556357] dark:text-[#9FAEA1]">
-                {article.authorDesignation} · Published {formatShortDate(article.publishedAt)}
+                {article.authorDesignation} ·{' '}
+                {isApproved
+                  ? `Published ${formatShortDate(article.publishedAt)}`
+                  : `Submitted ${formatShortDate(article.submittedAt)}`}
               </p>
             </div>
 
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => toggleLike(article.id)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-sm border transition-colors cursor-pointer tabular-nums ${
-                  isLiked
-                    ? 'bg-[#176B3A] text-white border-[#176B3A]'
-                    : 'border-[#CFD8CE] dark:border-[#39423A] text-[#2C3A2F] dark:text-[#DCE4DD] hover:border-[#176B3A]'
-                }`}
-              >
-                <Heart className={`h-3.5 w-3.5 ${isLiked ? 'fill-current' : ''}`} />
-                {likes}
-              </button>
-              <button
-                type="button"
-                onClick={() => toggleBookmark(article.id)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-sm border transition-colors cursor-pointer ${
-                  isSaved
-                    ? 'bg-[#FACC15] text-[#111812] border-[#EAB308]'
-                    : 'border-[#CFD8CE] dark:border-[#39423A] text-[#2C3A2F] dark:text-[#DCE4DD] hover:border-[#176B3A]'
-                }`}
-              >
-                <Bookmark className={`h-3.5 w-3.5 ${isSaved ? 'fill-current' : ''}`} />
-                {isSaved ? 'Saved' : 'Save'}
-              </button>
-              <button
-                type="button"
-                onClick={handleShare}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-sm border border-[#CFD8CE] dark:border-[#39423A] text-[#2C3A2F] dark:text-[#DCE4DD] hover:border-[#176B3A] cursor-pointer"
-              >
-                <Share2 className="h-3.5 w-3.5" />
-                Share
-              </button>
-            </div>
+            {isApproved && (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => toggleLike(article.id)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-sm border transition-colors cursor-pointer tabular-nums ${
+                    isLiked
+                      ? 'bg-[#063F22] text-white border-[#176B3A]'
+                      : 'border-[#CFD8CE] dark:border-[#39423A] text-[#2C3A2F] dark:text-[#DCE4DD] hover:border-[#176B3A]'
+                  }`}
+                >
+                  <Heart className={`h-3.5 w-3.5 ${isLiked ? 'fill-current' : ''}`} />
+                  {likes}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => toggleBookmark(article.id)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-sm border transition-colors cursor-pointer ${
+                    isSaved
+                      ? 'bg-[#FACC15] text-[#111812] border-[#EAB308]'
+                      : 'border-[#CFD8CE] dark:border-[#39423A] text-[#2C3A2F] dark:text-[#DCE4DD] hover:border-[#176B3A]'
+                  }`}
+                >
+                  <Bookmark className={`h-3.5 w-3.5 ${isSaved ? 'fill-current' : ''}`} />
+                  {isSaved ? 'Saved' : 'Save'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleShare}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-[4px] border border-[#CFD8CE] dark:border-[#39423A] text-[#2C3A2F] dark:text-[#DCE4DD] hover:border-[#064B2F] cursor-pointer"
+                >
+                  <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  Share
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReportModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-[4px] border border-[#DFD9CC] dark:border-[#39423A] text-[#626B64] dark:text-[#B5C0B7] hover:border-[#B91C1C]/60 hover:text-[#991B1B] dark:hover:text-[#FCA5A5] hover:bg-[#FEF2F2] dark:hover:bg-[#311717] transition-colors cursor-pointer"
+                >
+                  <Flag className="h-3.5 w-3.5" aria-hidden="true" />
+                  Report Article
+                </button>
+              </div>
+            )}
           </div>
         </header>
 
@@ -214,7 +278,8 @@ export function ArticleDetailPage() {
           Sample editorial dispatch created for TNV News Phase 1 demonstration. Not a real news report.
         </div>
 
-        {/* Comments & Threaded Replies */}
+        {/* Comments & Threaded Replies (approved published articles only) */}
+        {isApproved && (
         <section id="comments" className="mt-12 pt-8 border-t-2 border-[#176B3A] dark:border-[#FACC15] space-y-6">
           <div className="flex items-center gap-2">
             <MessageSquare className="h-5 w-5 text-[#176B3A] dark:text-[#FACC15]" />
@@ -242,7 +307,7 @@ export function ArticleDetailPage() {
             <div className="flex justify-end">
               <button
                 type="submit"
-                className="px-4 py-2 text-sm font-semibold rounded-sm bg-[#176B3A] hover:bg-[#104D2B] text-white cursor-pointer"
+                className="px-4 py-2 text-sm font-semibold rounded-sm bg-[#063F22] hover:bg-[#042915] text-white cursor-pointer"
               >
                 Post Comment
               </button>
@@ -298,7 +363,7 @@ export function ArticleDetailPage() {
                       />
                       <button
                         type="submit"
-                        className="h-9 px-4 text-xs font-semibold rounded-sm bg-[#176B3A] text-white hover:bg-[#104D2B] cursor-pointer"
+                        className="h-9 px-4 text-xs font-semibold rounded-sm bg-[#063F22] text-white hover:bg-[#042915] cursor-pointer"
                       >
                         Post Reply
                       </button>
@@ -330,10 +395,11 @@ export function ArticleDetailPage() {
             )}
           </div>
         </section>
+        )}
       </div>
 
       {/* More from same district & Related */}
-      {(sameDistrictArticles.length > 0 || relatedArticles.length > 0) && (
+      {isApproved && (sameDistrictArticles.length > 0 || relatedArticles.length > 0) && (
         <div className="space-y-10 pt-8 border-t border-[#DCE2D9] dark:border-[#2B332C]">
           {sameDistrictArticles.length > 0 && (
             <section className="space-y-4">
@@ -358,6 +424,14 @@ export function ArticleDetailPage() {
             </div>
           </section>
         </div>
+      )}
+
+      {isApproved && (
+        <ReportArticleModal
+          article={article}
+          isOpen={reportModalOpen}
+          onClose={() => setReportModalOpen(false)}
+        />
       )}
     </div>
   );

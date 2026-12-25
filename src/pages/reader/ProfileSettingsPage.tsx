@@ -35,7 +35,7 @@ export function ProfileSettingsPage() {
         title="Sign in to view your Profile"
         description="Manage your display name, biography, preferred districts, and district notification settings."
         action={
-          <Link to="/login" className="px-4 py-2 text-sm font-semibold rounded-sm bg-[#176B3A] text-white">
+          <Link to="/login" className="px-4 py-2 text-sm font-semibold rounded-sm bg-[#063F22] text-white">
             Login
           </Link>
         }
@@ -85,20 +85,25 @@ export function ProfileSettingsPage() {
           <RoleBadge role={currentUser.role} />
         </div>
 
-        {currentUser.role === 'district_admin' && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-sm bg-[#F2F6F0] dark:bg-[#222923] text-xs">
-            <div>
-              <span className="text-[#5B6B5E] dark:text-[#9CA89E]">Primary District (Approval rights):</span>
-              <p className="font-semibold text-[#104D2B] dark:text-[#FACC15] mt-0.5">
-                {currentUser.primaryDistrictId ? getDistrictName(currentUser.primaryDistrictId) : 'Unassigned'}
-              </p>
-            </div>
-            <div>
-              <span className="text-[#5B6B5E] dark:text-[#9CA89E]">Secondary District (Supervision only):</span>
-              <p className="font-semibold text-[#141A15] dark:text-white mt-0.5">
-                {currentUser.secondaryDistrictId ? getDistrictName(currentUser.secondaryDistrictId) : 'Unassigned'}
-              </p>
-            </div>
+        {(currentUser.role === 'district_admin' || currentUser.role === 'volunteer_author') && (
+          <div className="p-3.5 rounded-sm bg-[#F2F6F0] dark:bg-[#222923] text-xs space-y-2">
+            <span className="font-semibold text-[#5B6B5E] dark:text-[#9CA89E] block">
+              Assigned Districts ({currentUser.assignedDistrictIds.length}):
+            </span>
+            {currentUser.assignedDistrictIds.length > 0 ? (
+              <div className="flex flex-wrap gap-1.5">
+                {currentUser.assignedDistrictIds.map((id) => (
+                  <span
+                    key={id}
+                    className="px-2.5 py-1 rounded-[3px] bg-white dark:bg-[#171D19] border border-[#CFD8CE] dark:border-[#344036] font-semibold text-[#064B2F] dark:text-[#F5C400]"
+                  >
+                    {getDistrictName(id)}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <p className="text-[#5B6B5E] dark:text-[#9CA89E]">No districts assigned yet.</p>
+            )}
           </div>
         )}
 
@@ -143,7 +148,7 @@ export function ProfileSettingsPage() {
 
         <button
           type="submit"
-          className="px-5 py-2.5 text-sm font-semibold rounded-sm bg-[#176B3A] hover:bg-[#104D2B] text-white cursor-pointer"
+          className="px-5 py-2.5 text-sm font-semibold rounded-sm bg-[#063F22] hover:bg-[#042915] text-white cursor-pointer"
         >
           Save Profile
         </button>

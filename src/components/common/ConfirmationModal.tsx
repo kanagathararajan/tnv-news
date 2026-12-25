@@ -39,8 +39,8 @@ export function ConfirmationModal({
     variant === 'reject'
       ? 'bg-[#B91C1C] hover:bg-[#991B1B] text-white'
       : variant === 'approve'
-        ? 'bg-[#176B3A] hover:bg-[#104D2B] text-white'
-        : 'bg-[#104D2B] hover:bg-[#0B361E] text-white dark:bg-[#FACC15] dark:text-[#111812] dark:hover:bg-[#EAB308]';
+        ? 'bg-[#063F22] hover:bg-[#042915] text-white'
+        : 'bg-[#063F22] hover:bg-[#031F10] text-white dark:bg-[#FACC15] dark:text-[#111812] dark:hover:bg-[#EAB308]';
 
   return (
     <div
@@ -48,6 +48,7 @@ export function ConfirmationModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-modal-title"
+      aria-describedby="confirm-modal-desc"
     >
       <div className="w-full max-w-md bg-white dark:bg-[#1A1E1B] border border-[#D4DCD2] dark:border-[#2F3931] rounded-md shadow-xl p-6">
         <div className="flex items-start justify-between gap-4">
@@ -66,7 +67,10 @@ export function ConfirmationModal({
             <X className="h-5 w-5" />
           </button>
         </div>
-        <p className="mt-2.5 text-sm text-[#4A574C] dark:text-[#C5CFC7] leading-relaxed">
+        <p
+          id="confirm-modal-desc"
+          className="mt-2.5 text-sm text-[#4A574C] dark:text-[#C5CFC7] leading-relaxed"
+        >
           {description}
         </p>
         {children && <div className="mt-4">{children}</div>}

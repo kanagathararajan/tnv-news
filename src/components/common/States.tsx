@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { AlertCircle, Inbox, CheckCircle2, Info, AlertTriangle, X, Lock } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
@@ -75,6 +75,16 @@ export function ErrorState({
 
 export function LoginPromptModal() {
   const { loginPromptAction, closeLoginPrompt } = useApp();
+
+  useEffect(() => {
+    if (!loginPromptAction) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeLoginPrompt();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [loginPromptAction, closeLoginPrompt]);
+
   if (!loginPromptAction) return null;
 
   return (
@@ -83,12 +93,13 @@ export function LoginPromptModal() {
       role="dialog"
       aria-modal="true"
       aria-labelledby="login-prompt-title"
+      aria-describedby="login-prompt-desc"
     >
       <div className="w-full max-w-md bg-white dark:bg-[#1A1E1B] border border-[#D4DCD2] dark:border-[#2F3931] rounded-md shadow-xl p-6">
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-2.5">
             <span className="h-9 w-9 rounded-sm bg-[#E7F4EC] dark:bg-[#183825] text-[#176B3A] dark:text-[#FACC15] flex items-center justify-center">
-              <Lock className="h-4 w-4" />
+              <Lock className="h-4 w-4" aria-hidden="true" />
             </span>
             <h3
               id="login-prompt-title"
@@ -103,10 +114,13 @@ export function LoginPromptModal() {
             aria-label="Close prompt"
             className="p-1 text-[#5A675C] hover:text-[#141A15] dark:hover:text-white cursor-pointer"
           >
-            <X className="h-5 w-5" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
-        <p className="mt-3 text-sm text-[#4A574C] dark:text-[#C5CFC7] leading-relaxed">
+        <p
+          id="login-prompt-desc"
+          className="mt-3 text-sm text-[#4A574C] dark:text-[#C5CFC7] leading-relaxed"
+        >
           Please sign in with a demonstration account to{' '}
           <strong className="font-semibold text-[#104D2B] dark:text-[#FACC15]">
             {loginPromptAction}
@@ -124,7 +138,7 @@ export function LoginPromptModal() {
           <Link
             to="/login"
             onClick={closeLoginPrompt}
-            className="px-4 py-2 text-sm font-semibold rounded-sm bg-[#176B3A] hover:bg-[#104D2B] text-white transition-colors"
+            className="px-4 py-2 text-sm font-semibold rounded-sm bg-[#063F22] hover:bg-[#042915] text-white transition-colors"
           >
             Go to Login
           </Link>
@@ -158,6 +172,7 @@ export function ToastContainer() {
         return (
           <div
             key={toast.id}
+            role={toast.variant === 'error' ? 'alert' : 'status'}
             className="flex items-start gap-3 p-3.5 rounded-sm bg-white dark:bg-[#1E241F] border border-[#CFD8CE] dark:border-[#344036] shadow-lg text-sm"
           >
             {icon}

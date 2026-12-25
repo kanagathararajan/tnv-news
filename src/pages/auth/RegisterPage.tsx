@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Info } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, Info } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { BrandLogo } from '../../components/common/BrandLogo';
 import { ThemeToggle } from '../../components/common/ThemeToggle';
+import { PasswordRequirementsChecklist } from '../../components/common/PasswordRequirementsChecklist';
 import { OPERATIONAL_DISTRICTS } from '../../mock/districts';
+import { validatePasswordStrength } from '../../utils/newsLogic';
 
 export function RegisterPage() {
   const { register } = useApp();
@@ -14,8 +16,13 @@ export function RegisterPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [preferredDistrictIds, setPreferredDistrictIds] = useState<string[]>(['chennai']);
   const [error, setError] = useState('');
+
+  const passwordCheck = useMemo(() => validatePasswordStrength(password), [password]);
+  const showPasswordInlineError = password.length > 0 && !passwordCheck.valid;
 
   const toggleDistrict = (id: string) => {
     setPreferredDistrictIds((prev) =>
@@ -30,8 +37,11 @@ export function RegisterPage() {
       setError('Please complete all required fields.');
       return;
     }
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters.');
+    if (!passwordCheck.valid) {
+      setError(
+        passwordCheck.error ??
+          'Password must meet all required complexity rules.',
+      );
       return;
     }
     if (password !== confirmPassword) {
@@ -70,10 +80,6 @@ export function RegisterPage() {
           <h1 className="mt-5 font-serif text-3xl font-bold text-[#104D2B] dark:text-white">
             Register Reader Account
           </h1>
-          <p className="mt-1.5 text-sm text-[#556357] dark:text-[#A9B5AB]">
-            Create a simulated local account to like, comment, save stories, and follow preferred districts.
-          </p>
-
           <div className="mt-4 p-3 rounded-sm bg-[#FEF6D8] dark:bg-[#31260A] border border-[#F4DF8A] dark:border-[#6A5212] flex items-start gap-2.5 text-xs text-[#6B4A00] dark:text-[#FACC15]">
             <Info className="h-4 w-4 shrink-0 mt-0.5" />
             <span>Demonstration registration stored locally in browser state only.</span>
@@ -111,29 +117,77 @@ export function RegisterPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <label htmlFor="reg-pass" className="block text-xs font-semibold">Password</label>
-                <input
-                  id="reg-pass"
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="At least 6 characters"
-                  className="w-full h-10 px-3 text-sm rounded-sm bg-white dark:bg-[#141815] border border-[#C6D1C4] dark:border-[#344036] focus:outline-none focus:border-[#176B3A] dark:focus:border-[#FACC15]"
-                />
+            <div className="space-y-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label htmlFor="reg-pass" className="block text-xs font-semibold">Password</label>
+                  <div className="relative">
+                    <input
+                      id="reg-pass"
+                      type={showPassword ? 'text' : 'password'}
+                      value={password}
+                      onChange={(e) => {
+                        setPassword(e.target.value);
+                        if (error) setError('');
+                      }}
+                      placeholder="Create a strong password"
+                      aria-describedby="reg-password-rules"
+                      aria-invalid={showPasswordInlineError}
+                      className="w-full h-10 pl-3 pr-10 text-sm rounded-sm bg-white dark:bg-[#141815] border border-[#C6D1C4] dark:border-[#344036] focus:outline-none focus:border-[#176B3A] dark:focus:border-[#FACC15]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      aria-pressed={showPassword}
+                      className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8 rounded-sm inline-flex items-center justify-center text-[#626B64] dark:text-[#9AA89D] hover:text-[#176B3A] dark:hover:text-[#FACC15] focus-visible:outline-2 focus-visible:outline-[#176B3A] dark:focus-visible:outline-[#FACC15] transition-colors cursor-pointer"
+                    >
+                      {showPassword ? (
+                        <EyeOff className="h-4 w-4" aria-hidden="true" />
+                      ) : (
+                        <Eye className="h-4 w-4" aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="reg-confirm" className="block text-xs font-semibold">Confirm Password</label>
+                  <div className="relative">
+                    <input
+                      id="reg-confirm"
+                      type={showConfirmPassword ? 'text' : 'password'}
+                      value={confirmPassword}
+                      onChange={(e) => {
+                        setConfirmPassword(e.target.value);
+                        if (error) setError('');
+                      }}
+                      placeholder="Re-enter password"
+                      className="w-full h-10 pl-3 pr-10 text-sm rounded-sm bg-white dark:bg-[#141815] border border-[#C6D1C4] dark:border-[#344036] focus:outline-none focus:border-[#176B3A] dark:focus:border-[#FACC15]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword((prev) => !prev)}
+                      aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                      aria-pressed={showConfirmPassword}
+                      className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8 rounded-sm inline-flex items-center justify-center text-[#626B64] dark:text-[#9AA89D] hover:text-[#176B3A] dark:hover:text-[#FACC15] focus-visible:outline-2 focus-visible:outline-[#176B3A] dark:focus-visible:outline-[#FACC15] transition-colors cursor-pointer"
+                    >
+                      {showConfirmPassword ? (
+                        <EyeOff className="h-4 w-4" aria-hidden="true" />
+                      ) : (
+                        <Eye className="h-4 w-4" aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
+                </div>
               </div>
-              <div className="space-y-1.5">
-                <label htmlFor="reg-confirm" className="block text-xs font-semibold">Confirm Password</label>
-                <input
-                  id="reg-confirm"
-                  type="password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Re-enter password"
-                  className="w-full h-10 px-3 text-sm rounded-sm bg-white dark:bg-[#141815] border border-[#C6D1C4] dark:border-[#344036] focus:outline-none focus:border-[#176B3A] dark:focus:border-[#FACC15]"
-                />
-              </div>
+
+              <PasswordRequirementsChecklist password={password} id="reg-password-rules" />
+
+              {showPasswordInlineError && (
+                <p role="alert" className="text-xs font-medium text-[#991B1B] dark:text-[#FCA5A5]">
+                  {passwordCheck.error}
+                </p>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -165,7 +219,8 @@ export function RegisterPage() {
 
             <button
               type="submit"
-              className="w-full h-10 rounded-sm bg-[#176B3A] hover:bg-[#104D2B] text-white text-sm font-semibold transition-colors cursor-pointer"
+              disabled={!passwordCheck.valid}
+              className="w-full h-10 rounded-sm bg-[#063F22] hover:bg-[#042915] disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold transition-colors cursor-pointer"
             >
               Register
             </button>

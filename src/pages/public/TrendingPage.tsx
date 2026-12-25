@@ -1,23 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Heart, MessageSquare } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { ArticleCard } from '../../components/news/ArticleCard';
-import { NewsFilterBar } from '../../components/news/NewsFilterBar';
 import { EmptyState } from '../../components/common/States';
-import { ALL_NEWS_CATEGORY } from '../../styles/theme';
-import {
-  SortOption,
-  filterArticles,
-  getAvailableYears,
-  getTrendingArticles,
-  sortArticles,
-} from '../../utils/newsLogic';
+import { getTrendingArticles } from '../../utils/newsLogic';
 
 export function TrendingPage() {
-  const { articles, selectedCategory, setSelectedCategory } = useApp();
-  const [sortBy, setSortBy] = useState<SortOption>('latest');
-  const [sortTouched, setSortTouched] = useState(false);
-  const [selectedMonth, setSelectedMonth] = useState<string>('all');
-  const [selectedYear, setSelectedYear] = useState<string>('all');
+  const { articles, comments } = useApp();
   // Rolling clock refreshes every minute so >24h likes automatically age out
   const [now, setNow] = useState<Date>(() => new Date());
 
@@ -26,125 +15,53 @@ export function TrendingPage() {
     return () => window.clearInterval(timer);
   }, []);
 
-  // Same rolling 24-hour active-like ranking logic used by Homepage Trending Now
-  const trendingBase = useMemo(
-    () => getTrendingArticles(articles, now),
-    [articles, now],
+  // Automatically ranked strictly by likes received within the rolling last 24 hours
+  // (ties break by newest publication date, then article ID)
+  const trendingArticles = useMemo(
+    () => getTrendingArticles(articles, now, comments),
+    [articles, now, comments],
   );
-
-  const availableYears = useMemo(
-    () =>
-      getAvailableYears(
-        trendingBase.length > 0
-          ? trendingBase
-          : articles.filter((a) => a.status === 'approved'),
-      ),
-    [trendingBase, articles],
-  );
-
-  const displayedTrending = useMemo(() => {
-    const filteredIds = new Set(
-      filterArticles(trendingBase, {
-        category: selectedCategory,
-        month: selectedMonth,
-        year: selectedYear,
-      }).map((a) => a.id),
-    );
-    const matching = trendingBase.filter((a) => filteredIds.has(a.id));
-    if (!sortTouched) {
-      // Preserve descending 24-hour recent-like ranking by default
-      return matching;
-    }
-    const sortedIds = sortArticles(matching, sortBy).map((a) => a.id);
-    const byId = new Map(matching.map((a) => [a.id, a]));
-    return sortedIds.map((id) => byId.get(id)!);
-  }, [trendingBase, selectedCategory, selectedMonth, selectedYear, sortBy, sortTouched]);
-
-  const hasFilters =
-    selectedCategory !== ALL_NEWS_CATEGORY ||
-    selectedMonth !== 'all' ||
-    selectedYear !== 'all' ||
-    sortTouched;
-
-  const handleClearFilters = () => {
-    setSelectedCategory(ALL_NEWS_CATEGORY);
-    setSelectedMonth('all');
-    setSelectedYear('all');
-    setSortBy('latest');
-    setSortTouched(false);
-  };
 
   return (
     <div className="space-y-7">
-      <div className="border-b-2 border-[#176B3A] dark:border-[#FACC15] pb-4">
-        <p className="text-xs font-semibold text-[#176B3A] dark:text-[#FACC15]">
-          Rolling 24-Hour Reader Activity
+      <div className="border-b-2 border-[#064B2F] dark:border-[#F5C400] pb-4">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#064B2F] dark:text-[#F5C400]">
+          Rolling 24-Hour Likes
         </p>
-        <h1 className="font-serif text-3xl sm:text-4xl font-bold text-[#104D2B] dark:text-white mt-1">
+        <h1 className="font-serif text-3xl sm:text-4xl font-bold text-[#141A15] dark:text-white mt-1">
           Trending News
         </h1>
-        <p className="text-sm text-[#4F5D51] dark:text-[#B4C0B6] mt-1">
-          Published articles ranked by active likes received within the previous 24 hours. Articles with zero recent likes are excluded; ties break by newest publication time.
-        </p>
       </div>
 
-      <NewsFilterBar
-        sortBy={sortBy}
-        onSortChange={(next) => {
-          setSortBy(next);
-          setSortTouched(true);
-        }}
-        selectedMonth={selectedMonth}
-        selectedYear={selectedYear}
-        availableYears={availableYears}
-        onApplyDateFilter={(m, y) => {
-          setSelectedMonth(m);
-          setSelectedYear(y);
-        }}
-        onClearDateFilter={() => {
-          setSelectedMonth('all');
-          setSelectedYear('all');
-        }}
-        resultCount={displayedTrending.length}
-        selectedCategory={selectedCategory}
-        onResetCategory={() => setSelectedCategory(ALL_NEWS_CATEGORY)}
-      />
-
-      {displayedTrending.length === 0 ? (
+      {trendingArticles.length === 0 ? (
         <EmptyState
-          title={
-            trendingBase.length === 0
-              ? 'No trending articles in the last 24 hours'
-              : 'No trending articles match these filters'
-          }
-          description={
-            trendingBase.length === 0
-              ? 'Articles automatically appear here once readers like them within the rolling 24-hour window.'
-              : 'Clear the category or publication date filter to see all trending stories.'
-          }
-          action={
-            hasFilters && trendingBase.length > 0 ? (
-              <button
-                type="button"
-                onClick={handleClearFilters}
-                className="px-4 py-2 text-xs font-semibold rounded-sm bg-[#176B3A] hover:bg-[#104D2B] text-white cursor-pointer"
-              >
-                Clear Filters
-              </button>
-            ) : undefined
-          }
+          title="No trending articles right now"
+          description="Published articles automatically appear here once readers like them within the rolling 24-hour window."
         />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {displayedTrending.map((article, idx) => (
+          {trendingArticles.map((article, idx) => (
             <div key={article.id} className="flex flex-col h-full">
-              <div className="mb-1.5 flex items-center justify-between text-[11px] font-medium text-[#556357] dark:text-[#9CA89E] tabular-nums">
-                <span className="font-semibold text-[#104D2B] dark:text-[#FACC15]">
-                  {!sortTouched ? `#${idx + 1} Trending` : 'Trending'}
+              <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px] font-medium text-[#626B64] dark:text-[#9CA89E] tabular-nums">
+                <span className="font-semibold text-[#064B2F] dark:text-[#F5C400] whitespace-nowrap">
+                  #{idx + 1} Trending
                 </span>
-                <span>
-                  {article.recentLikeCount} {article.recentLikeCount === 1 ? 'like' : 'likes'} in last 24h
-                </span>
+                <div className="flex items-center gap-3 whitespace-nowrap">
+                  <span
+                    className="inline-flex items-center gap-1"
+                    title={`${article.recentLikeCount} likes in the last 24 hours`}
+                  >
+                    <Heart className="h-3.5 w-3.5 text-[#064B2F] dark:text-[#F5C400]" strokeWidth={1.9} aria-hidden="true" />
+                    <span>{article.recentLikeCount} (24h)</span>
+                  </span>
+                  <span
+                    className="inline-flex items-center gap-1"
+                    title={`${article.commentCount} comments`}
+                  >
+                    <MessageSquare className="h-3.5 w-3.5 text-[#626B64] dark:text-[#9CA89E]" strokeWidth={1.9} aria-hidden="true" />
+                    <span>{article.commentCount}</span>
+                  </span>
+                </div>
               </div>
               <div className="flex-1">
                 <ArticleCard article={article} />

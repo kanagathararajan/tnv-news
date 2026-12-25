@@ -3,20 +3,42 @@ import { useApp } from '../../context/AppContext';
 
 export function ThemeToggle({ onDark = false }: { onDark?: boolean }) {
   const { theme, toggleTheme } = useApp();
+  const isDark = theme === 'dark';
 
   return (
     <button
       type="button"
+      role="switch"
+      aria-checked={isDark}
       onClick={toggleTheme}
-      aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-      title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
-      className={`inline-flex items-center justify-center h-9 w-9 rounded-md transition-colors cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-[#FACC15] ${
+      aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+      title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+      className={`inline-flex items-center gap-0.5 h-8 p-0.5 rounded-full transition-colors cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-[#FACC15] ${
         onDark
-          ? 'text-white/90 hover:text-[#FACC15] hover:bg-white/10'
-          : 'text-[#2C3A2F] dark:text-[#DCE4DD] hover:bg-[#EBF1E8] dark:hover:bg-[#222923]'
+          ? 'bg-white/95 dark:bg-[#0D2E1B] border border-white/30 dark:border-[#FACC15]/40'
+          : 'bg-[#EDE8DA] dark:bg-[#1E2620] border border-[#D4CFC0] dark:border-[#344036]'
       }`}
     >
-      {theme === 'dark' ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
+      <span
+        className={`h-6 w-6 rounded-full inline-flex items-center justify-center transition-all ${
+          !isDark
+            ? 'bg-[#FACC15]/35 text-[#1A2616]'
+            : 'text-white/55'
+        }`}
+        aria-hidden="true"
+      >
+        <Sun className="h-3.5 w-3.5" />
+      </span>
+      <span
+        className={`h-6 w-6 rounded-full inline-flex items-center justify-center transition-all ${
+          isDark
+            ? 'bg-[#FACC15] text-[#111812]'
+            : 'text-[#3D4B3F]/75'
+        }`}
+        aria-hidden="true"
+      >
+        <Moon className="h-3.5 w-3.5" />
+      </span>
     </button>
   );
 }

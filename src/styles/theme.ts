@@ -4,18 +4,18 @@ export const BRAND_LOGO_URL =
   '/assets/aistudio/WhatsApp_Image_2026-12-21_at_6.51.03_PM_2e043976.jpeg';
 
 export const THEME_COLORS = {
-  primaryGreen: '#176B3A',
-  darkGreen: '#104D2B',
-  deepGreen: '#0B361E',
+  primaryGreen: '#063F22',
+  darkGreen: '#042915',
+  deepGreen: '#031F10',
   accentYellow: '#FACC15',
   white: '#FFFFFF',
-  lightBg: '#F7F9F5',
-  darkBg: '#121212',
+  lightBg: '#F5F1E6',
+  darkBg: '#101512',
 } as const;
 
 export const ROLE_LABELS: Record<UserRole, string> = {
   reader: 'Reader',
-  volunteer_author: 'Volunteer Author',
+  volunteer_author: 'Author',
   district_admin: 'District Admin',
   super_admin: 'Super Admin',
 };
@@ -28,9 +28,11 @@ export const ROLE_SHORT_LABELS: Record<UserRole, string> = {
 };
 
 export const ARTICLE_STATUS_LABELS: Record<ArticleStatus, string> = {
+  draft: 'Draft',
   pending: 'Pending Review',
   approved: 'Approved',
   rejected: 'Rejected',
+  removed: 'Removed',
 };
 
 export const ALL_NEWS_CATEGORY = 'All News' as const;
@@ -56,6 +58,27 @@ export const CATEGORY_NAV_ITEMS = [
 ] as const;
 
 export type SelectedCategory = (typeof CATEGORY_NAV_ITEMS)[number];
+
+export interface HeaderCategoryItem {
+  label: string;
+  value: ArticleCategory;
+}
+
+export const HEADER_PRIMARY_CATEGORIES: HeaderCategoryItem[] = [
+  { label: 'Education', value: 'Education' },
+  { label: 'Healthcare', value: 'Healthcare' },
+  { label: 'Environment', value: 'Environment' },
+  { label: 'Government Schemes', value: 'Government Schemes' },
+  { label: 'Disaster & Relief', value: 'Natural Disasters' },
+  { label: 'Sports', value: 'Sports' },
+];
+
+export const HEADER_MORE_CATEGORIES: HeaderCategoryItem[] = [
+  { label: 'Social Welfare', value: 'Social Welfare' },
+  { label: 'Infrastructure', value: 'Infrastructure' },
+  { label: 'Community Events', value: 'Community Events' },
+  { label: 'Volunteer Activities', value: 'Volunteer Activities' },
+];
 
 /**
  * Config flag: the exact permission distinction between Reader and Volunteer Author

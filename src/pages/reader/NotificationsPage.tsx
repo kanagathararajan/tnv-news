@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { CheckCheck } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { getDistrictName } from '../../mock/districts';
-import { formatRelativeTime } from '../../utils/newsLogic';
+import { formatRelativeTime, getNotificationRoute } from '../../utils/newsLogic';
 import { EmptyState } from '../../components/common/States';
 
 export function NotificationsPage() {
@@ -20,7 +20,7 @@ export function NotificationsPage() {
         title="Sign in to view notifications"
         description="Stay informed when District Admins approve new reports for districts you follow."
         action={
-          <Link to="/login" className="px-4 py-2 text-sm font-semibold rounded-sm bg-[#176B3A] text-white">
+          <Link to="/login" className="px-4 py-2 text-sm font-semibold rounded-sm bg-[#063F22] text-white">
             Login
           </Link>
         }
@@ -63,7 +63,7 @@ export function NotificationsPage() {
             return (
               <Link
                 key={n.id}
-                to={`/article/${n.articleId}`}
+                to={getNotificationRoute(n, currentUser)}
                 onClick={() => markNotificationRead(n.id)}
                 className={`block p-4 transition-colors hover:bg-[#F3F6F1] dark:hover:bg-[#232A24] ${
                   !isRead ? 'bg-[#EFF7F2] dark:bg-[#1A261E]' : ''

@@ -71,7 +71,7 @@ export function DistrictNewsPage() {
         action={
           <Link
             to="/district/chennai"
-            className="px-4 py-2 text-sm font-semibold rounded-sm bg-[#176B3A] text-white"
+            className="px-4 py-2 text-sm font-semibold rounded-sm bg-[#063F22] text-white"
           >
             Go to Chennai News
           </Link>
@@ -83,60 +83,54 @@ export function DistrictNewsPage() {
   return (
     <div className="space-y-7">
       {/* District masthead */}
-      <div className="bg-white dark:bg-[#1A1E1B] border border-[#DCE2D9] dark:border-[#2B332C] rounded-sm p-6 flex items-start justify-between gap-4">
-        <div className="space-y-2 max-w-2xl min-w-0">
+      <div className="bg-white dark:bg-[#1A1E1B] border border-[#DCE2D9] dark:border-[#2B332C] rounded-sm p-6">
+        <div className="space-y-2 max-w-3xl min-w-0">
           <div className="flex items-center gap-2 text-xs font-semibold text-[#176B3A] dark:text-[#FACC15]">
             <MapPin className="h-3.5 w-3.5 shrink-0" />
             <span>{district.region} Zone · District Edition</span>
           </div>
-          <h1 className="font-serif text-3xl sm:text-4xl font-bold text-[#104D2B] dark:text-white headline-balance">
-            {district.name} News
-          </h1>
-          <p className="text-sm text-[#4F5D51] dark:text-[#B9C4BB] leading-relaxed">
-            {district.description}
-          </p>
+          <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+            <h1 className="font-serif text-3xl sm:text-4xl font-bold text-[#104D2B] dark:text-white headline-balance">
+              {district.name} News
+            </h1>
+            <DistrictBellButton districtId={district.id} />
+          </div>
         </div>
-        <DistrictBellButton districtId={district.id} />
       </div>
 
       {/* View toggle + Sort By + Date Filter */}
-      <div className="space-y-4 border-b border-[#DCE2D9] dark:border-[#2B332C] pb-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div
-            className="inline-flex items-center gap-1 bg-[#EBF0E9] dark:bg-[#1E241F] p-1 rounded-sm"
-            role="tablist"
-            aria-label="District edition view"
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-[#DCE2D9] dark:border-[#2B332C] pb-4">
+        <div
+          className="inline-flex items-center gap-1 bg-[#EBF0E9] dark:bg-[#1E241F] p-1 rounded-sm self-start"
+          role="tablist"
+          aria-label="District edition view"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={!featuredOnly}
+            onClick={() => setFeaturedOnly(false)}
+            className={`px-3.5 py-1.5 text-xs font-semibold rounded-sm transition-colors cursor-pointer whitespace-nowrap ${
+              !featuredOnly
+                ? 'bg-white dark:bg-[#063F22] text-[#104D2B] dark:text-[#FACC15] shadow-xs'
+                : 'text-[#4F5D51] dark:text-[#A9B5AB] hover:text-[#104D2B] dark:hover:text-white'
+            }`}
           >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={!featuredOnly}
-              onClick={() => setFeaturedOnly(false)}
-              className={`px-3.5 py-1.5 text-xs font-semibold rounded-sm transition-colors cursor-pointer whitespace-nowrap ${
-                !featuredOnly
-                  ? 'bg-white dark:bg-[#104D2B] text-[#104D2B] dark:text-[#FACC15] shadow-xs'
-                  : 'text-[#4F5D51] dark:text-[#A9B5AB] hover:text-[#104D2B] dark:hover:text-white'
-              }`}
-            >
-              All Reports
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={featuredOnly}
-              onClick={() => setFeaturedOnly(true)}
-              className={`px-3.5 py-1.5 text-xs font-semibold rounded-sm transition-colors cursor-pointer whitespace-nowrap ${
-                featuredOnly
-                  ? 'bg-white dark:bg-[#104D2B] text-[#104D2B] dark:text-[#FACC15] shadow-xs'
-                  : 'text-[#4F5D51] dark:text-[#A9B5AB] hover:text-[#104D2B] dark:hover:text-white'
-              }`}
-            >
-              Featured
-            </button>
-          </div>
-          <span className="text-xs font-mono text-[#5B6B5E] dark:text-[#9AA89C] tabular-nums">
-            {districtArticles.length} total in {district.name}
-          </span>
+            All Reports
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={featuredOnly}
+            onClick={() => setFeaturedOnly(true)}
+            className={`px-3.5 py-1.5 text-xs font-semibold rounded-sm transition-colors cursor-pointer whitespace-nowrap ${
+              featuredOnly
+                ? 'bg-white dark:bg-[#063F22] text-[#104D2B] dark:text-[#FACC15] shadow-xs'
+                : 'text-[#4F5D51] dark:text-[#A9B5AB] hover:text-[#104D2B] dark:hover:text-white'
+            }`}
+          >
+            Featured
+          </button>
         </div>
 
         <NewsFilterBar
@@ -153,7 +147,6 @@ export function DistrictNewsPage() {
             setSelectedMonth('all');
             setSelectedYear('all');
           }}
-          resultCount={displayedArticles.length}
           selectedCategory={selectedCategory}
           onResetCategory={() => setSelectedCategory(ALL_NEWS_CATEGORY)}
         />
@@ -177,7 +170,7 @@ export function DistrictNewsPage() {
               <button
                 type="button"
                 onClick={handleClearFilters}
-                className="px-4 py-2 text-xs font-semibold rounded-sm bg-[#176B3A] hover:bg-[#104D2B] text-white cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold rounded-sm bg-[#063F22] hover:bg-[#042915] text-white cursor-pointer"
               >
                 Clear Filters
               </button>

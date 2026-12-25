@@ -9,12 +9,12 @@ export const GENERAL_DISTRICT_ID = 'general-tn';
 export const DISTRICTS: District[] = [
   {
     id: GENERAL_DISTRICT_ID,
-    name: 'General Tamil Nadu News',
+    name: "What's Happening in TN",
     slug: 'general-tamil-nadu',
     region: 'Statewide',
     isGeneral: true,
     description:
-      'Statewide policies, inter-district initiatives, and Tamil Nadu Volunteers dispatches relevant across all regions.',
+      'Every approved and published news report across all 35 Tamil Nadu districts, statewide updates, and every category.',
   },
   // 35 operational districts
   { id: 'ariyalur', name: 'Ariyalur', slug: 'ariyalur', region: 'Central', description: 'Civic volunteering, water conservation, and rural heritage reports from Ariyalur.' },
