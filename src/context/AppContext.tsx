@@ -62,7 +62,9 @@ interface AppContextValue {
   comments: ArticleComment[];
   breakingNews: BreakingNewsState;
   notifications: AppNotification[];
+  allNotifications: AppNotification[];
   reports: ArticleReport[];
+  bookmarksByUser: Record<string, string[]>;
   userBookmarks: string[];
   userSubscriptions: SubscriptionPreference[];
   unreadNotificationCount: number;
@@ -115,6 +117,10 @@ interface AppContextValue {
     assignedDistrictIds: string[],
   ) => { valid: boolean; error?: string };
   reassignDistrict: (
+    districtId: string,
+    newAdminUserId: string,
+  ) => { valid: boolean; error?: string };
+  confirmDistrictReassignment: (
     districtId: string,
     newAdminUserId: string,
   ) => { valid: boolean; error?: string };
@@ -1361,33 +1367,34 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const toggleFeaturedArticle = useCallback(
     (articleId: string) => {
-      const authCheck = mockApi.authorizeSuperAdminAction(currentUser);
-      if (!authCheck.success) {
-        pushToast('Action denied', authCheck.error, 'error');
-        return;
-      }
       const target = articles.find((a) => a.id === articleId);
-      if (!target) return;
-      if (target.status !== 'approved') {
-        pushToast(
-          'Cannot feature unpublished article',
-          'Only approved and published articles can be selected for Featured News.',
-          'warning',
-        );
+      const authCheck = mockApi.authorizeEditorialSelection(currentUser, target);
+      if (!authCheck.success || !target || !currentUser) {
+        pushToast('Action denied', authCheck.error ?? 'Unable to update Featured News.', 'error');
         return;
       }
+      const nextIsFeatured = !target.isFeatured;
+      const nowIso = new Date().toISOString();
       const nextArticles = articles.map((art) =>
-        art.id === articleId ? { ...art, isFeatured: !art.isFeatured } : art,
+        art.id === articleId
+          ? {
+              ...art,
+              isFeatured: nextIsFeatured,
+              featuredBy: nextIsFeatured ? currentUser.name : undefined,
+              featuredAt: nextIsFeatured ? nowIso : undefined,
+            }
+          : art,
       );
-      const updated = nextArticles.find((a) => a.id === articleId);
       setArticles(nextArticles);
       mockApi.persistArticles(nextArticles);
       pushToast(
-        updated?.isFeatured ? 'Added to Featured News' : 'Removed from Featured News',
-        updated?.isFeatured
-          ? 'Now displayed in the homepage hero carousel.'
-          : 'Removed from the homepage hero carousel.',
-        'info',
+        nextIsFeatured
+          ? 'Article added to Featured News.'
+          : 'Article removed from Featured News.',
+        nextIsFeatured
+          ? 'Now displayed in the Featured News section.'
+          : 'Removed from the Featured News section.',
+        nextIsFeatured ? 'success' : 'info',
       );
     },
     [articles, currentUser, pushToast],
@@ -1395,33 +1402,34 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const toggleTopStoryArticle = useCallback(
     (articleId: string) => {
-      const authCheck = mockApi.authorizeSuperAdminAction(currentUser);
-      if (!authCheck.success) {
-        pushToast('Action denied', authCheck.error, 'error');
-        return;
-      }
       const target = articles.find((a) => a.id === articleId);
-      if (!target) return;
-      if (target.status !== 'approved') {
-        pushToast(
-          'Cannot select unpublished article',
-          'Only approved and published articles can be selected as Top Stories.',
-          'warning',
-        );
+      const authCheck = mockApi.authorizeEditorialSelection(currentUser, target);
+      if (!authCheck.success || !target || !currentUser) {
+        pushToast('Action denied', authCheck.error ?? 'Unable to update Top Stories.', 'error');
         return;
       }
+      const nextIsTopStory = !target.isTopStory;
+      const nowIso = new Date().toISOString();
       const nextArticles = articles.map((art) =>
-        art.id === articleId ? { ...art, isTopStory: !art.isTopStory } : art,
+        art.id === articleId
+          ? {
+              ...art,
+              isTopStory: nextIsTopStory,
+              topStoryBy: nextIsTopStory ? currentUser.name : undefined,
+              topStoryAt: nextIsTopStory ? nowIso : undefined,
+            }
+          : art,
       );
-      const updated = nextArticles.find((a) => a.id === articleId);
       setArticles(nextArticles);
       mockApi.persistArticles(nextArticles);
       pushToast(
-        updated?.isTopStory ? 'Added to Top Stories' : 'Removed from Top Stories',
-        updated?.isTopStory
-          ? 'Independently highlighted in the Top Stories section.'
-          : 'Removed from the homepage Top Stories section.',
-        'info',
+        nextIsTopStory
+          ? 'Article added to Top Stories.'
+          : 'Article removed from Top Stories.',
+        nextIsTopStory
+          ? 'Now displayed in the Top Stories section.'
+          : 'Removed from the Top Stories section.',
+        nextIsTopStory ? 'success' : 'info',
       );
     },
     [articles, currentUser, pushToast],
@@ -1753,6 +1761,116 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [users, currentUser, notifications, pushToast],
   );
 
+  const confirmDistrictReassignment = useCallback(
+    (districtId: string, newAdminUserId: string) => {
+      const authCheck = mockApi.authorizeSuperAdminAction(currentUser);
+      if (!authCheck.success) {
+        pushToast('Action denied', authCheck.error, 'error');
+        return { valid: false, error: authCheck.error };
+      }
+      const normalizedDistrictId = (districtId ?? '').trim();
+      if (!OPERATIONAL_DISTRICTS.some((d) => d.id === normalizedDistrictId)) {
+        const error = 'Select a valid operational district.';
+        pushToast('Reassignment blocked', error, 'error');
+        return { valid: false, error };
+      }
+      const targetUser = users.find((u) => u.id === newAdminUserId);
+      const targetAuth = mockApi.authorizeDistrictAssignment(currentUser, targetUser);
+      if (!targetAuth.success || !targetUser) {
+        const error = targetAuth.error ?? 'Only existing District Admin accounts can be assigned districts.';
+        pushToast('Reassignment blocked', error, 'error');
+        return { valid: false, error };
+      }
+      const previousAdmin = getAssignedAdminForDistrict(users, normalizedDistrictId);
+      if (previousAdmin && previousAdmin.id === newAdminUserId) {
+        const error = `${targetUser.name} is already assigned to ${getDistrictName(normalizedDistrictId)}.`;
+        return { valid: false, error };
+      }
+
+      const nextUsers = enforceExclusiveDistrictAssignments(
+        transferDistrictAssignment(users, normalizedDistrictId, newAdminUserId),
+      );
+      if (!mockApi.persistUsers(nextUsers)) {
+        const error = 'Could not save district reassignment due to browser storage limits.';
+        pushToast('Storage limit reached', error, 'error');
+        return { valid: false, error };
+      }
+      setUsers(nextUsers);
+
+      const nowIso = new Date().toISOString();
+      const minuteBucket = nowIso.slice(0, 16);
+      const districtName = getDistrictName(normalizedDistrictId);
+      const pendingNotifs: AppNotification[] = [];
+
+      if (previousAdmin) {
+        const outKey = `transfer-out:${normalizedDistrictId}:${previousAdmin.id}:${newAdminUserId}:${minuteBucket}`;
+        if (
+          !isDuplicateNotification(notifications, {
+            userId: previousAdmin.id,
+            articleId: '',
+            districtId: normalizedDistrictId,
+            type: 'submission',
+            eventKey: outKey,
+          })
+        ) {
+          pendingNotifs.push({
+            id: `notif-sub-tout-${Date.now()}-${previousAdmin.id}`,
+            userId: previousAdmin.id,
+            districtId: normalizedDistrictId,
+            articleId: '',
+            type: 'submission',
+            eventKey: outKey,
+            headline: 'District Reassigned',
+            message: `${districtName} district has been reassigned. You are no longer responsible for managing this district.`,
+            createdAt: nowIso,
+            readByUserIds: [],
+          });
+        }
+      }
+
+      const inKey = `transfer-in:${normalizedDistrictId}:${previousAdmin?.id ?? 'unassigned'}:${newAdminUserId}:${minuteBucket}`;
+      if (
+        !isDuplicateNotification([...pendingNotifs, ...notifications], {
+          userId: targetUser.id,
+          articleId: '',
+          districtId: normalizedDistrictId,
+          type: 'submission',
+          eventKey: inKey,
+        })
+      ) {
+        pendingNotifs.push({
+          id: `notif-sub-tin-${Date.now()}-${targetUser.id}`,
+          userId: targetUser.id,
+          districtId: normalizedDistrictId,
+          articleId: '',
+          type: 'submission',
+          eventKey: inKey,
+          headline: 'New District Assigned',
+          message: `${districtName} district has been assigned to you. You are now responsible for managing its news and reports.`,
+          createdAt: nowIso,
+          readByUserIds: [],
+        });
+      }
+
+      if (pendingNotifs.length > 0) {
+        const nextNotifs = [...pendingNotifs, ...notifications];
+        if (mockApi.persistNotifications(nextNotifs)) {
+          setNotifications(nextNotifs);
+        }
+      }
+
+      pushToast(
+        previousAdmin ? 'District reassigned' : 'District admin assigned',
+        previousAdmin
+          ? `${districtName} has been reassigned from ${previousAdmin.name} to ${targetUser.name}.`
+          : `${targetUser.name} is now assigned to ${districtName}.`,
+        'success',
+      );
+      return { valid: true };
+    },
+    [users, currentUser, notifications, pushToast],
+  );
+
   const updateBreakingNews = useCallback(
     (payload: { isActive: boolean; headline: string; articleId: string | null }) => {
       const authCheck = mockApi.authorizeSuperAdminAction(currentUser);
@@ -1829,7 +1947,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     comments,
     breakingNews,
     notifications: visibleNotifications,
+    allNotifications: notifications,
     reports,
+    bookmarksByUser,
     userBookmarks,
     userSubscriptions,
     unreadNotificationCount,
@@ -1856,6 +1976,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     updateUserAuthorPermission,
     assignDistricts,
     reassignDistrict,
+    confirmDistrictReassignment,
     unassignDistrict,
     updateBreakingNews,
     loginPromptAction,

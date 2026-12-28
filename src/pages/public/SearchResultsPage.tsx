@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { SearchBar } from '../../components/common/SearchBar';
-import { ArticleCard } from '../../components/news/ArticleCard';
+import { ARTICLE_GRID_CLASS, ArticleCard } from '../../components/news/ArticleCard';
 import { NewsFilterBar } from '../../components/news/NewsFilterBar';
 import { EmptyState } from '../../components/common/States';
 import { getDistrictName } from '../../mock/districts';
@@ -125,7 +125,7 @@ export function SearchResultsPage() {
           }
         />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className={ARTICLE_GRID_CLASS}>
           {results.map((art) => (
             <ArticleCard key={art.id} article={art} />
           ))}

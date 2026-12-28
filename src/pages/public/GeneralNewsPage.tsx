@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { getDistrictName } from '../../mock/districts';
-import { ArticleCard } from '../../components/news/ArticleCard';
+import { ARTICLE_GRID_CLASS, ArticleCard } from '../../components/news/ArticleCard';
 import { SearchBar } from '../../components/common/SearchBar';
 import { NewsFilterBar } from '../../components/news/NewsFilterBar';
 import { EmptyState } from '../../components/common/States';
@@ -43,13 +43,6 @@ export function GeneralNewsPage() {
     );
     return sortArticles(filtered, sortBy);
   }, [baseArticles, selectedMonth, selectedYear, query, sortBy]);
-
-  const showLeadHorizontal =
-    !query.trim() &&
-    selectedMonth === 'all' &&
-    selectedYear === 'all' &&
-    sortBy === 'latest' &&
-    displayedArticles.length > 1;
 
   const hasFilters =
     Boolean(query.trim()) ||
@@ -114,15 +107,10 @@ export function GeneralNewsPage() {
           }
         />
       ) : (
-        <div className="space-y-6">
-          {showLeadHorizontal && (
-            <ArticleCard article={displayedArticles[0]} variant="lead" />
-          )}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {(showLeadHorizontal ? displayedArticles.slice(1) : displayedArticles).map((art) => (
-              <ArticleCard key={art.id} article={art} />
-            ))}
-          </div>
+        <div className={ARTICLE_GRID_CLASS}>
+          {displayedArticles.map((art) => (
+            <ArticleCard key={art.id} article={art} />
+          ))}
         </div>
       )}
     </div>

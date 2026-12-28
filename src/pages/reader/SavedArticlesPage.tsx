@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
-import { ArticleCard } from '../../components/news/ArticleCard';
+import { ARTICLE_GRID_CLASS, ArticleCard } from '../../components/news/ArticleCard';
 import { EmptyState } from '../../components/common/States';
 
 export function SavedArticlesPage() {
@@ -43,7 +43,7 @@ export function SavedArticlesPage() {
           }
         />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className={ARTICLE_GRID_CLASS}>
           {saved.map((art) => (
             <ArticleCard key={art.id} article={art} />
           ))}

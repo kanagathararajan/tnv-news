@@ -2,36 +2,36 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
-  ArrowRightLeft,
   BookmarkCheck,
   Check,
   CheckCircle2,
   Clock,
+  Eye,
   FileText,
   Flag,
-  Lock,
   MapPin,
+  Pencil,
   Radio,
   ShieldCheck,
   Star,
+  UserPlus,
   Users,
   X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { Article, ArticleStatus, UserRole } from '../../types';
+import { Article, ArticleStatus, User, UserRole } from '../../types';
 import { DISTRICTS, OPERATIONAL_DISTRICTS, getDistrictName } from '../../mock/districts';
 import {
   DistrictCoverageRow,
   canUserModerateArticle,
   formatShortDate,
-  getDistrictAdminMap,
   getDistrictAssignmentSummary,
   getDistrictCoverageSummary,
 } from '../../utils/newsLogic';
 import { AdminStatCard, AdminTable, DashboardWelcomeHeader } from '../../components/admin/AdminWidgets';
 import { ReaderReportsSection } from '../../components/admin/ReaderReportsSection';
+import { UserDetails } from '../../components/admin/UserDetails';
 import { RoleBadge, StatusBadge } from '../../components/common/StatusBadge';
-import { ROLE_LABELS } from '../../styles/theme';
 import { SearchBar } from '../../components/common/SearchBar';
 import { EmptyState } from '../../components/common/States';
 import { HeroCarousel } from '../../components/news/HeroCarousel';
@@ -51,10 +51,13 @@ export function SuperAdminDashboard() {
     currentUser,
     users,
     articles,
+    comments,
     reports,
+    allNotifications,
+    bookmarksByUser,
     breakingNews,
-    assignDistricts,
     reassignDistrict,
+    confirmDistrictReassignment,
     unassignDistrict,
     approveArticle,
     rejectArticle,
@@ -83,6 +86,7 @@ export function SuperAdminDashboard() {
       ? roleParam
       : 'all',
   );
+  const [selectedUser, setSelectedUser] = useState<User | null>(null);
 
   useEffect(() => {
     if (
@@ -95,77 +99,52 @@ export function SuperAdminDashboard() {
     }
   }, [roleParam, activeTab]);
 
-  // District Assignments form (strict 1-to-many exclusive ownership)
+  // Existing District Admin accounts (strict fixed role)
   const districtAdmins = useMemo(
     () => users.filter((u) => u.role === 'district_admin'),
     [users],
   );
-  const districtAdminMap = useMemo(() => getDistrictAdminMap(users), [users]);
 
-  const [selectedUserId, setSelectedUserId] = useState(
-    districtAdmins[0]?.id ?? '',
-  );
-  const [selectedDistrictIds, setSelectedDistrictIds] = useState<string[]>(
-    districtAdmins[0]?.assignedDistrictIds ?? [],
-  );
-  const [districtSearch, setDistrictSearch] = useState('');
-  const [assignmentError, setAssignmentError] = useState('');
-
-  // District Management coverage table filters (synced with URL ?filter=)
-  type CoverageFilter = 'all' | 'assigned' | 'unassigned' | 'issues';
-  const filterParam = searchParams.get('filter') as CoverageFilter | null;
-  const [coverageFilter, setCoverageFilter] = useState<CoverageFilter>(
-    filterParam && ['all', 'assigned', 'unassigned', 'issues'].includes(filterParam)
-      ? filterParam
-      : 'all',
+  // District Management table filters (synced with URL ?filter=)
+  type CoverageFilter = 'all' | 'assigned' | 'unassigned' | 'reports';
+  const rawFilterParam = searchParams.get('filter');
+  const normalizeCoverageFilter = (val: string | null): CoverageFilter => {
+    if (val === 'assigned' || val === 'unassigned' || val === 'reports') return val;
+    if (val === 'issues') return 'reports';
+    return 'all';
+  };
+  const [coverageFilter, setCoverageFilter] = useState<CoverageFilter>(() =>
+    normalizeCoverageFilter(rawFilterParam),
   );
   const [coverageSearch, setCoverageSearch] = useState('');
 
-  // Assign / Reassign confirmation modal
-  const [transferModal, setTransferModal] = useState<{
+  // Compact Assign / Edit District Admin modal (hidden unless opened)
+  const [districtModal, setDistrictModal] = useState<{
+    mode: 'assign' | 'edit';
     districtId: string;
     districtName: string;
+    region: string;
     currentAdmin: { id: string; name: string; email: string } | null;
-    pendingArticlesCount: number;
-    unresolvedReportsCount: number;
-    proposedAdminId: string;
+    selectedAdminId: string;
+    confirmStep: null | 'reassign' | 'remove';
     error: string;
   } | null>(null);
 
   useEffect(() => {
-    if (filterParam && ['all', 'assigned', 'unassigned', 'issues'].includes(filterParam)) {
-      setCoverageFilter(filterParam);
-    } else if (activeTab === 'assignments' && !filterParam) {
-      setCoverageFilter('all');
+    if (activeTab === 'assignments') {
+      setCoverageFilter(normalizeCoverageFilter(rawFilterParam));
     }
-  }, [filterParam, activeTab]);
+  }, [rawFilterParam, activeTab]);
 
-  // Keep selectedUserId synced when District Admins list hydrates
+  // Close assign/edit district admin modal on Escape key
   useEffect(() => {
-    if (!selectedUserId && districtAdmins[0]) {
-      const initial = districtAdmins[0];
-      setSelectedUserId(initial.id);
-      setSelectedDistrictIds(initial.assignedDistrictIds ?? []);
-    } else if (
-      selectedUserId &&
-      districtAdmins.length > 0 &&
-      !districtAdmins.some((a) => a.id === selectedUserId)
-    ) {
-      const initial = districtAdmins[0];
-      setSelectedUserId(initial.id);
-      setSelectedDistrictIds(initial.assignedDistrictIds ?? []);
-    }
-  }, [districtAdmins, selectedUserId]);
-
-  // Close reassignment modal on Escape key
-  useEffect(() => {
-    if (!transferModal) return;
+    if (!districtModal) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setTransferModal(null);
+      if (e.key === 'Escape') setDistrictModal(null);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [transferModal]);
+  }, [districtModal]);
 
   // Platform articles exclude private author drafts
   const platformArticles = useMemo(
@@ -222,14 +201,6 @@ export function SuperAdminDashboard() {
     });
   }, [users, userQuery, roleFilter]);
 
-  const filteredOperationalDistricts = useMemo(() => {
-    const q = districtSearch.trim().toLowerCase();
-    if (!q) return OPERATIONAL_DISTRICTS;
-    return OPERATIONAL_DISTRICTS.filter((d) =>
-      d.name.toLowerCase().includes(q),
-    );
-  }, [districtSearch]);
-
   const districtCoverageRows = useMemo(
     () =>
       getDistrictCoverageSummary(
@@ -252,24 +223,27 @@ export function SuperAdminDashboard() {
     unassignedWithReports,
     unassignedWithPendingModeration,
     otherUnassigned,
-    unassignedIssueRows,
-    prioritizedRows: prioritizedCoverageRows,
   } = assignmentSummary;
+
+  const alphabeticalCoverageRows = useMemo(
+    () =>
+      [...districtCoverageRows].sort((a, b) =>
+        a.districtName.localeCompare(b.districtName),
+      ),
+    [districtCoverageRows],
+  );
+
+  const withReportsCount = useMemo(
+    () => alphabeticalCoverageRows.filter((row) => row.unresolvedReportsCount > 0).length,
+    [alphabeticalCoverageRows],
+  );
 
   const filteredCoverageRows = useMemo(() => {
     const q = coverageSearch.trim().toLowerCase();
-    return prioritizedCoverageRows.filter((row) => {
+    return alphabeticalCoverageRows.filter((row) => {
       if (coverageFilter === 'assigned' && row.status !== 'assigned') return false;
       if (coverageFilter === 'unassigned' && row.status !== 'unassigned') return false;
-      if (
-        coverageFilter === 'issues' &&
-        !(
-          row.status === 'unassigned' &&
-          (row.pendingArticlesCount > 0 || row.unresolvedReportsCount > 0)
-        )
-      ) {
-        return false;
-      }
+      if (coverageFilter === 'reports' && row.unresolvedReportsCount === 0) return false;
       if (!q) return true;
       return (
         row.districtName.toLowerCase().includes(q) ||
@@ -278,7 +252,7 @@ export function SuperAdminDashboard() {
         (row.assignedAdmin?.email.toLowerCase().includes(q) ?? false)
       );
     });
-  }, [prioritizedCoverageRows, coverageFilter, coverageSearch]);
+  }, [alphabeticalCoverageRows, coverageFilter, coverageSearch]);
 
   const filteredArticles = useMemo(() => {
     return platformArticles.filter((a) => {
@@ -302,95 +276,115 @@ export function SuperAdminDashboard() {
     );
   }
 
-  const handleUserSelect = (id: string) => {
-    setSelectedUserId(id);
-    setAssignmentError('');
-    const found = users.find((u) => u.id === id);
-    if (found) {
-      setSelectedDistrictIds(found.assignedDistrictIds ?? []);
+  const openDistrictModal = (row: DistrictCoverageRow) => {
+    if (row.assignedAdmin) {
+      setDistrictModal({
+        mode: 'edit',
+        districtId: row.districtId,
+        districtName: row.districtName,
+        region: row.region,
+        currentAdmin: {
+          id: row.assignedAdmin.id,
+          name: row.assignedAdmin.name,
+          email: row.assignedAdmin.email,
+        },
+        selectedAdminId: row.assignedAdmin.id,
+        confirmStep: null,
+        error: '',
+      });
     } else {
-      setSelectedDistrictIds([]);
+      setDistrictModal({
+        mode: 'assign',
+        districtId: row.districtId,
+        districtName: row.districtName,
+        region: row.region,
+        currentAdmin: null,
+        selectedAdminId: '',
+        confirmStep: null,
+        error: '',
+      });
     }
   };
 
-  const toggleDistrictChoice = (districtId: string) => {
-    setAssignmentError('');
-    const owner = districtAdminMap.get(districtId);
-    if (owner && owner.id !== selectedUserId) {
-      setAssignmentError(
-        `${getDistrictName(districtId)} is already assigned to ${owner.name}. Remove the existing assignment first.`,
-      );
-      return;
-    }
-    setSelectedDistrictIds((prev) =>
-      prev.includes(districtId)
-        ? prev.filter((id) => id !== districtId)
-        : [...prev, districtId],
-    );
-  };
-
-  const handleAssignmentSave = (e: React.FormEvent) => {
+  const handleDistrictModalSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setAssignmentError('');
-    const result = assignDistricts(selectedUserId, selectedDistrictIds);
-    if (!result.valid) {
-      setAssignmentError(result.error ?? 'Invalid district assignment.');
-    }
-  };
+    if (!districtModal) return;
 
-  const handleRemoveSingleDistrict = (adminId: string, districtIdToRemove: string) => {
-    setAssignmentError('');
-    const result = unassignDistrict(districtIdToRemove);
-    if (!result.valid) {
-      setAssignmentError(result.error ?? 'Could not unassign district.');
-      return;
-    }
-    if (selectedUserId === adminId) {
-      setSelectedDistrictIds((prev) => prev.filter((id) => id !== districtIdToRemove));
-    }
-  };
-
-  const openTransferModal = (row: DistrictCoverageRow) => {
-    if (row.assignedAdmin) return;
-    const fallbackCandidate = districtAdmins[0];
-    setTransferModal({
-      districtId: row.districtId,
-      districtName: row.districtName,
-      currentAdmin: null,
-      pendingArticlesCount: row.pendingArticlesCount,
-      unresolvedReportsCount: row.unresolvedReportsCount,
-      proposedAdminId: fallbackCandidate?.id ?? '',
-      error: '',
-    });
-  };
-
-  const handleConfirmTransfer = () => {
-    if (!transferModal) return;
-    if (!transferModal.proposedAdminId) {
-      setTransferModal({
-        ...transferModal,
-        error: 'Select a proposed admin to continue.',
+    if (!districtModal.selectedAdminId) {
+      setDistrictModal({
+        ...districtModal,
+        error: 'Please select a District Admin to assign.',
       });
       return;
     }
-    const res = reassignDistrict(transferModal.districtId, transferModal.proposedAdminId);
-    if (!res.valid) {
-      setTransferModal({
-        ...transferModal,
-        error: res.error ?? 'Could not complete district assignment.',
-      });
-      return;
-    }
-    // Keep the Assign District Admin form chips synchronized with the transfer
-    if (selectedUserId === transferModal.currentAdmin?.id) {
-      setSelectedDistrictIds((prev) => prev.filter((id) => id !== transferModal.districtId));
-    } else if (selectedUserId === transferModal.proposedAdminId) {
-      setSelectedDistrictIds((prev) =>
-        prev.includes(transferModal.districtId) ? prev : [...prev, transferModal.districtId],
+
+    if (districtModal.mode === 'assign') {
+      const res = reassignDistrict(
+        districtModal.districtId,
+        districtModal.selectedAdminId,
       );
+      if (!res.valid) {
+        setDistrictModal({
+          ...districtModal,
+          error: res.error ?? 'Could not assign this District Admin.',
+        });
+        return;
+      }
+      setDistrictModal(null);
+      return;
     }
-    setTransferModal(null);
+
+    // Edit mode: prevent duplicate redundant assignment
+    if (districtModal.currentAdmin?.id === districtModal.selectedAdminId) {
+      setDistrictModal({
+        ...districtModal,
+        error: `${districtModal.currentAdmin.name} is already assigned to ${districtModal.districtName}. Select another admin or remove the assignment.`,
+      });
+      return;
+    }
+
+    // Require explicit confirmation before reassigning an existing district
+    if (districtModal.confirmStep !== 'reassign') {
+      setDistrictModal({
+        ...districtModal,
+        confirmStep: 'reassign',
+        error: '',
+      });
+      return;
+    }
+
+    const res = confirmDistrictReassignment(
+      districtModal.districtId,
+      districtModal.selectedAdminId,
+    );
+    if (!res.valid) {
+      setDistrictModal({
+        ...districtModal,
+        confirmStep: null,
+        error: res.error ?? 'Could not reassign this district.',
+      });
+      return;
+    }
+    setDistrictModal(null);
   };
+
+  const handleConfirmRemoval = () => {
+    if (!districtModal) return;
+    const res = unassignDistrict(districtModal.districtId);
+    if (!res.valid) {
+      setDistrictModal({
+        ...districtModal,
+        confirmStep: null,
+        error: res.error ?? 'Could not remove assignment.',
+      });
+      return;
+    }
+    setDistrictModal(null);
+  };
+
+  const selectedModalAdmin = districtModal
+    ? districtAdmins.find((a) => a.id === districtModal.selectedAdminId) ?? null
+    : null;
 
   const pendingTotal = platformArticles.filter((a) => a.status === 'pending').length;
   const urgentReportsCount = reports.filter(
@@ -416,7 +410,9 @@ export function SuperAdminDashboard() {
         subtitle={
           activeTab === 'overview'
             ? undefined
-            : `Welcome Back, ${currentUser.name}!`
+            : activeTab === 'assignments'
+              ? `Manage all ${totalDistrictsCount} operational districts and their assigned district admins.`
+              : `Welcome Back, ${currentUser.name}!`
         }
         actions={
           activeTab === 'overview' ? (
@@ -737,11 +733,19 @@ export function SuperAdminDashboard() {
 
           <AdminTable
             caption="All registered users and read-only roles"
-            headers={['Name', 'Email', 'Current Role', 'Assigned Districts', 'Author Access']}
+            headers={['Name', 'Email', 'Current Role', 'Assigned Districts', 'Author Access', 'Action']}
           >
             {filteredUsers.map((u) => (
               <tr key={u.id} className="hover:bg-[#FAF8F3] dark:hover:bg-[#202621]">
-                <td className="px-4 py-3 font-medium whitespace-nowrap">{u.name}</td>
+                <td className="px-4 py-3 font-medium whitespace-nowrap">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedUser(u)}
+                    className="text-left font-medium text-[#141A15] dark:text-white hover:text-[#064B2F] dark:hover:text-[#F5C400] hover:underline cursor-pointer"
+                  >
+                    {u.name}
+                  </button>
+                </td>
                 <td className="px-4 py-3 font-mono text-xs text-[#556357] dark:text-[#A4B0A6] whitespace-nowrap">{u.email}</td>
                 <td className="px-4 py-3 whitespace-nowrap"><RoleBadge role={u.role} /></td>
                 <td className="px-4 py-3 text-xs text-[#3C4B3E] dark:text-[#C5CFC7] max-w-[260px]">
@@ -756,530 +760,430 @@ export function SuperAdminDashboard() {
                     <span className="text-[#8E9B90]">Denied</span>
                   )}
                 </td>
+                <td className="px-4 py-3 whitespace-nowrap">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedUser(u)}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-[4px] border border-[#CFC9BA] dark:border-[#39423A] text-[#064B2F] dark:text-[#F5C400] bg-white dark:bg-[#1E2520] hover:bg-[#E7F4EC] dark:hover:bg-[#232F27] cursor-pointer transition-colors"
+                  >
+                    <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                    Details
+                  </button>
+                </td>
               </tr>
             ))}
           </AdminTable>
+
+          {selectedUser && (
+            <UserDetails
+              user={selectedUser}
+              users={users}
+              articles={articles}
+              comments={comments}
+              reports={reports}
+              bookmarksByUser={bookmarksByUser}
+              notifications={allNotifications}
+              breakingNews={breakingNews}
+              onClose={() => setSelectedUser(null)}
+            />
+          )}
         </div>
       )}
 
-      {/* DISTRICT ASSIGNMENTS TAB */}
+      {/* DISTRICT MANAGEMENT TAB — Single central table of all 35 districts + compact Assign/Edit modal */}
       {activeTab === 'assignments' && (
-        <div className="space-y-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <form
-              onSubmit={handleAssignmentSave}
-              className="lg:col-span-5 bg-white/95 dark:bg-[#161C18]/95 border border-[#DFD9CC] dark:border-[#29322C] rounded-[4px] p-5 space-y-4"
-            >
-              <div>
-                <h2 className="font-serif text-xl font-bold text-[#141A15] dark:text-white">
-                  Assign District Admin
-                </h2>
-                <p className="text-xs text-[#626B64] dark:text-[#A4B0A6] mt-1 leading-relaxed">
-                  One District Admin can manage multiple districts, and each district can have only one assigned District Admin at a time. To transfer a district to another Admin, remove the existing assignment first.
-                </p>
-              </div>
-
-              {assignmentError && (
-                <div role="alert" className="p-3 rounded-[4px] bg-[#FEF2F2] dark:bg-[#341A1A] border border-[#F2C3C3] dark:border-[#6F2A2A] text-xs font-medium text-[#991B1B] dark:text-[#FCA5A5]">
-                  {assignmentError}
-                </div>
-              )}
-
-              <div className="space-y-1.5">
-                <label htmlFor="assign-user" className="block text-xs font-semibold">
-                  1. Select District Admin
-                </label>
-                <select
-                  id="assign-user"
-                  value={selectedUserId}
-                  onChange={(e) => handleUserSelect(e.target.value)}
-                  disabled={districtAdmins.length === 0}
-                  className="w-full h-10 px-3 text-sm rounded-[4px] bg-white dark:bg-[#141815] border border-[#C6D1C4] dark:border-[#344036] disabled:opacity-50"
-                >
-                  {districtAdmins.length === 0 ? (
-                    <option value="">No District Admin accounts available</option>
-                  ) : (
-                    districtAdmins.map((admin) => (
-                      <option key={admin.id} value={admin.id}>
-                        {admin.name} ({admin.email})
-                      </option>
-                    ))
-                  )}
-                </select>
-              </div>
-
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold">
-                    2. Assigned Districts ({selectedDistrictIds.length} selected)
-                  </span>
-                  <div className="flex items-center gap-2 text-[11px]">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedDistrictIds([])}
-                      className="text-[#991B1B] dark:text-[#FCA5A5] hover:underline cursor-pointer"
-                    >
-                      Clear
-                    </button>
-                  </div>
-                </div>
-
-                {/* Selected chips */}
-                {selectedDistrictIds.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 p-2 rounded-[4px] bg-[#FAF8F3] dark:bg-[#1B221D] border border-[#E5DFD2] dark:border-[#2A332C]">
-                    {selectedDistrictIds.map((id) => (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => toggleDistrictChoice(id)}
-                        aria-label={`Remove ${getDistrictName(id)}`}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[3px] bg-[#064B2F] text-white text-[11px] font-semibold cursor-pointer hover:bg-[#003D26]"
-                      >
-                        {getDistrictName(id)}
-                        <X className="h-3 w-3" aria-hidden="true" />
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                <input
-                  type="search"
-                  value={districtSearch}
-                  onChange={(e) => setDistrictSearch(e.target.value)}
-                  placeholder="Filter 35 Tamil Nadu districts…"
-                  aria-label="Filter districts"
-                  className="w-full h-9 px-3 text-xs rounded-[4px] bg-white dark:bg-[#141815] border border-[#C6D1C4] dark:border-[#344036]"
-                />
-
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-medium text-[#5A685C] dark:text-[#9CA89E]">
-                  <span className="inline-flex items-center gap-1">
-                    <span className="inline-block h-2 w-2 rounded-full bg-[#064B2F] dark:bg-[#F5C400]" aria-hidden="true" />
-                    Current
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <span className="inline-block h-2 w-2 rounded-full bg-[#C6D1C4] dark:bg-[#49574C]" aria-hidden="true" />
-                    Available
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <Lock className="h-2.5 w-2.5" aria-hidden="true" />
-                    Assigned to another admin (disabled)
-                  </span>
-                </div>
-
-                <div className="max-h-64 overflow-y-auto p-2 rounded-[4px] border border-[#CFD8CE] dark:border-[#344036] bg-[#FAF8F3] dark:bg-[#141815] space-y-1">
-                  {filteredOperationalDistricts.map((d) => {
-                    const owner = districtAdminMap.get(d.id);
-                    const isOwnedByOther = Boolean(owner && owner.id !== selectedUserId);
-                    const isCurrentForSelected = Boolean(owner && owner.id === selectedUserId);
-                    const checked = selectedDistrictIds.includes(d.id);
-                    return (
-                      <label
-                        key={d.id}
-                        className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-[3px] text-xs transition-colors ${
-                          isOwnedByOther
-                            ? 'bg-[#EFECE3]/60 dark:bg-[#1A201B] text-[#7D897F] dark:text-[#768278] cursor-not-allowed'
-                            : checked
-                              ? 'bg-[#EAF1EC] dark:bg-[#193022] text-[#064B2F] dark:text-[#F5C400] font-semibold cursor-pointer'
-                              : 'hover:bg-[#EFECE3] dark:hover:bg-[#1E2620] cursor-pointer'
-                        }`}
-                      >
-                        <span className="flex items-center gap-2 min-w-0">
-                          <input
-                            type="checkbox"
-                            checked={checked && !isOwnedByOther}
-                            disabled={isOwnedByOther}
-                            aria-disabled={isOwnedByOther}
-                            onChange={() => toggleDistrictChoice(d.id)}
-                            className="accent-[#064B2F] disabled:opacity-45 disabled:cursor-not-allowed shrink-0"
-                          />
-                          <span className="truncate">{d.name}</span>
-                        </span>
-                        {isOwnedByOther && owner ? (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#7D6640] dark:text-[#D1BA86] shrink-0">
-                            <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
-                            <span>Assigned to {owner.name}</span>
-                          </span>
-                        ) : isCurrentForSelected ? (
-                          <span className="text-[11px] font-semibold text-[#064B2F] dark:text-[#7CE0A0] shrink-0">
-                            Current
-                          </span>
-                        ) : (
-                          <span className="text-[11px] font-normal text-[#5E6D60] dark:text-[#96A298] shrink-0">
-                            Available
-                          </span>
-                        )}
-                      </label>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                className="w-full h-10 rounded-[4px] bg-[#064B2F] hover:bg-[#003D26] text-white text-sm font-semibold cursor-pointer"
-              >
-                Save Assignment
-              </button>
-            </form>
-
-            <div className="lg:col-span-7 space-y-3">
-              <h2 className="font-serif text-xl font-bold text-[#141A15] dark:text-white">
-                District Admins & Assigned Districts
-              </h2>
-              {districtAdmins.length === 0 ? (
-                <EmptyState
-                  title="No District Admins assigned"
-                  description="Select a user on the left and assign one or more districts."
-                />
-              ) : (
-                <AdminTable
-                  caption="District Admins and their exclusive assigned districts"
-                  headers={['Admin', 'Assigned Districts', 'Count', 'Action']}
-                >
-                  {districtAdmins.map((admin) => (
-                    <tr key={admin.id} className="hover:bg-[#FAF8F3] dark:hover:bg-[#1E2520]">
-                      <td className="px-4 py-3 align-top">
-                        <p className="font-semibold text-[#141A15] dark:text-white whitespace-nowrap">{admin.name}</p>
-                        <p className="text-xs font-mono text-[#647366] dark:text-[#929F94] whitespace-nowrap">{admin.email}</p>
-                      </td>
-                      <td className="px-4 py-3 align-top">
-                        {admin.assignedDistrictIds.length === 0 ? (
-                          <span className="text-xs text-[#8E9B90]">No districts assigned</span>
-                        ) : (
-                          <div className="flex flex-wrap gap-1.5">
-                            {admin.assignedDistrictIds.map((dId) => (
-                              <span
-                                key={dId}
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[3px] bg-[#EAF1EC] dark:bg-[#193022] border border-[#BDDCC6] dark:border-[#2A593A] text-xs font-semibold text-[#064B2F] dark:text-[#7CE0A0]"
-                              >
-                                {getDistrictName(dId)}
-                                <button
-                                  type="button"
-                                  onClick={() => handleRemoveSingleDistrict(admin.id, dId)}
-                                  aria-label={`Unassign ${getDistrictName(dId)} from ${admin.name}`}
-                                  title={`Unassign ${getDistrictName(dId)}`}
-                                  className="hover:text-[#B91C1C] cursor-pointer"
-                                >
-                                  <X className="h-3 w-3" aria-hidden="true" />
-                                </button>
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 align-top font-mono text-xs font-semibold tabular-nums whitespace-nowrap">
-                        {admin.assignedDistrictIds.length}
-                      </td>
-                      <td className="px-4 py-3 align-top whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => handleUserSelect(admin.id)}
-                          className="px-2.5 py-1.5 text-xs font-semibold rounded-[4px] border border-[#064B2F]/35 dark:border-[#F5C400]/45 text-[#064B2F] dark:text-[#F5C400] hover:bg-[#EAF1EC] dark:hover:bg-[#193022] cursor-pointer"
-                        >
-                          Edit
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </AdminTable>
-              )}
-            </div>
-          </div>
-
-          {/* All 35 Operational Districts Coverage & Assignment Table */}
-          <section aria-labelledby="all-districts-coverage-heading" className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2
-                  id="all-districts-coverage-heading"
-                  className="font-serif text-xl font-bold text-[#141A15] dark:text-white"
-                >
-                  All {totalDistrictsCount} Operational Districts
-                </h2>
-                <p className="text-xs text-[#5B6B5E] dark:text-[#9CA89E] mt-0.5 tabular-nums">
-                  Total Districts: <strong className="text-[#141A15] dark:text-white">{totalDistrictsCount}</strong>
-                  {' · '}
-                  Assigned Districts: <strong className="text-[#064B2F] dark:text-[#7CE0A0]">{assignedDistrictsCount}</strong>
-                  {' · '}
-                  Unassigned Districts: <strong className="text-[#92400E] dark:text-[#FCD34D]">{unassignedDistrictsCount}</strong>
-                </p>
-              </div>
-              <div
-                className="flex flex-wrap items-center gap-1.5 text-xs"
-                role="tablist"
-                aria-label="Filter districts by assignment status"
-              >
-                {(
-                  [
-                    { id: 'all', label: `All (${totalDistrictsCount})` },
-                    { id: 'assigned', label: `Assigned (${assignedDistrictsCount})` },
-                    { id: 'unassigned', label: `Unassigned (${unassignedDistrictsCount})` },
-                    { id: 'issues', label: `Pending Issues (${unassignedIssueRows.length})` },
-                  ] as const
-                ).map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={coverageFilter === item.id}
-                    onClick={() => {
-                      setCoverageFilter(item.id);
-                      setSearchParams(
-                        item.id === 'all'
-                          ? { tab: 'assignments' }
-                          : { tab: 'assignments', filter: item.id },
-                      );
-                    }}
-                    className={`px-3 py-1.5 rounded-[4px] font-semibold border cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#064B2F] dark:focus-visible:outline-[#F5C400] ${
-                      coverageFilter === item.id
-                        ? 'bg-[#064B2F] text-white border-[#064B2F] dark:bg-[#F5C400] dark:text-[#003D26] dark:border-[#F5C400]'
-                        : 'bg-white dark:bg-[#1A211C] border-[#DFD9CC] dark:border-[#2E3831] text-[#3F4C41] dark:text-[#C5CFC7] hover:border-[#064B2F]/50'
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
+        <div className="space-y-4">
+          {/* Search & Dynamic Status Filters */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <SearchBar
               value={coverageSearch}
               onChange={setCoverageSearch}
               placeholder="Search districts by name, region, or assigned admin…"
+              className="w-full lg:max-w-md"
             />
 
-            {filteredCoverageRows.length === 0 ? (
-              <EmptyState
-                title="No matching districts"
-                description="Try clearing the search query or selecting a different assignment status filter."
-              />
-            ) : (
-              <AdminTable
-                caption="Coverage and administrative assignment status across all 35 operational districts"
-                headers={[
-                  'District',
-                  'Assigned Admin',
-                  'Assignment Status',
-                  'Pending Reviews',
-                  'Unresolved Reports',
-                  'Action',
-                ]}
-              >
-                {filteredCoverageRows.map((row) => {
-                  const isUnassigned = row.status === 'unassigned';
-                  const hasPendingWarning = isUnassigned && row.pendingArticlesCount > 0;
-                  const hasReportWarning = isUnassigned && row.unresolvedReportsCount > 0;
-                  return (
-                    <tr
-                      key={row.districtId}
-                      className={
-                        isUnassigned
-                          ? 'bg-[#FFFCF2] dark:bg-[#1D1B12] hover:bg-[#FDF6DD] dark:hover:bg-[#272315]'
-                          : 'hover:bg-[#FAF8F3] dark:hover:bg-[#202621]'
-                      }
-                    >
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        <p className="font-semibold text-[#141A15] dark:text-white">{row.districtName}</p>
-                        <p className="text-[11px] text-[#647366] dark:text-[#929F94]">{row.region}</p>
-                      </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        {row.assignedAdmin ? (
-                          <div>
-                            <p className="text-sm font-medium text-[#141A15] dark:text-white">
-                              {row.assignedAdmin.name}
-                            </p>
-                            <p className="text-[11px] font-mono text-[#647366] dark:text-[#929F94]">
-                              {row.assignedAdmin.email}
-                            </p>
-                          </div>
-                        ) : (
-                          <span className="text-xs italic text-[#8C6D1F] dark:text-[#E7C968]">
-                            No admin assigned
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        {isUnassigned ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] border border-[#E6C65A] dark:border-[#6A561A] bg-[#FEF3C7] dark:bg-[#3A2D0C] text-[11px] font-semibold text-[#92400E] dark:text-[#FCD34D]">
-                            <AlertTriangle className="h-3 w-3" aria-hidden="true" />
-                            Unassigned
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] border border-[#BDDCC6] dark:border-[#2A593A] bg-[#EAF1EC] dark:bg-[#193022] text-[11px] font-semibold text-[#064B2F] dark:text-[#7CE0A0]">
-                            <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                            Assigned
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 whitespace-nowrap font-mono text-xs tabular-nums">
-                        <span
-                          className={
-                            hasPendingWarning
-                              ? 'inline-flex items-center gap-1 font-bold text-[#92400E] dark:text-[#FCD34D]'
-                              : 'font-semibold text-[#2C3A2F] dark:text-[#D5DDD6]'
-                          }
-                        >
-                          {row.pendingArticlesCount}
-                          {hasPendingWarning && (
-                            <span className="font-sans text-[10px] font-semibold">(needs admin)</span>
-                          )}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 whitespace-nowrap font-mono text-xs tabular-nums">
-                        <span
-                          className={
-                            hasReportWarning
-                              ? 'inline-flex items-center gap-1 font-bold text-[#991B1B] dark:text-[#FCA5A5]'
-                              : 'font-semibold text-[#2C3A2F] dark:text-[#D5DDD6]'
-                          }
-                        >
-                          {row.unresolvedReportsCount}
-                          {hasReportWarning && (
-                            <span className="font-sans text-[10px] font-semibold">(unassigned)</span>
-                          )}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        {isUnassigned ? (
-                          <button
-                            type="button"
-                            onClick={() => openTransferModal(row)}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-[4px] cursor-pointer transition-colors bg-[#064B2F] hover:bg-[#003D26] text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#064B2F] dark:focus-visible:outline-[#F5C400]"
-                          >
-                            <ArrowRightLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                            Assign
-                          </button>
-                        ) : row.assignedAdmin ? (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleRemoveSingleDistrict(row.assignedAdmin!.id, row.districtId)
-                            }
-                            aria-label={`Remove ${row.assignedAdmin.name} from ${row.districtName}`}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-[4px] cursor-pointer transition-colors border border-[#B91C1C]/35 dark:border-[#FCA5A5]/45 text-[#991B1B] dark:text-[#FCA5A5] hover:bg-[#FEF2F2] dark:hover:bg-[#341A1A] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#B91C1C]"
-                          >
-                            <X className="h-3.5 w-3.5" aria-hidden="true" />
-                            Remove
-                          </button>
-                        ) : null}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </AdminTable>
-            )}
-          </section>
-
-          {/* Assign Unassigned District Modal */}
-          {transferModal && (
             <div
-              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55"
+              className="flex flex-wrap items-center gap-1.5 text-xs"
+              role="tablist"
+              aria-label="Filter districts by assignment status"
+            >
+              {(
+                [
+                  { id: 'all', label: `All (${totalDistrictsCount})` },
+                  { id: 'assigned', label: `Assigned (${assignedDistrictsCount})` },
+                  { id: 'unassigned', label: `Unassigned (${unassignedDistrictsCount})` },
+                  { id: 'reports', label: `With Reports (${withReportsCount})` },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={coverageFilter === item.id}
+                  onClick={() => {
+                    setCoverageFilter(item.id);
+                    setSearchParams(
+                      item.id === 'all'
+                        ? { tab: 'assignments' }
+                        : { tab: 'assignments', filter: item.id },
+                    );
+                  }}
+                  className={`px-3 py-1.5 rounded-[4px] font-semibold border cursor-pointer whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#064B2F] dark:focus-visible:outline-[#F5C400] ${
+                    coverageFilter === item.id
+                      ? 'bg-[#064B2F] text-white border-[#064B2F] dark:bg-[#F5C400] dark:text-[#003D26] dark:border-[#F5C400]'
+                      : 'bg-white dark:bg-[#1A211C] border-[#DFD9CC] dark:border-[#2E3831] text-[#3F4C41] dark:text-[#C5CFC7] hover:border-[#064B2F]/50'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Single Central Table of All 35 Operational Districts */}
+          {filteredCoverageRows.length === 0 ? (
+            <EmptyState
+              title="No matching districts"
+              description="Try clearing the search query or selecting a different assignment status filter."
+            />
+          ) : (
+            <AdminTable
+              caption="All 35 operational Tamil Nadu districts and their assigned district admins"
+              headers={[
+                '#',
+                'District',
+                'Assigned Admin',
+                'Assignment Status',
+                'Pending Reviews',
+                'Unresolved Reports',
+                'Action',
+              ]}
+            >
+              {filteredCoverageRows.map((row, idx) => {
+                const isUnassigned = row.status === 'unassigned';
+                const hasUnresolvedReports = row.unresolvedReportsCount > 0;
+                const hasPendingReviews = row.pendingArticlesCount > 0;
+                return (
+                  <tr
+                    key={row.districtId}
+                    className="h-[62px] bg-white dark:bg-[#161C18] hover:bg-[#FAF8F3] dark:hover:bg-[#1F2621] transition-colors"
+                  >
+                    <td className="px-4 py-3 whitespace-nowrap font-mono text-xs text-[#647366] dark:text-[#929F94] tabular-nums w-12">
+                      {idx + 1}
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      <p className="font-semibold text-[13.5px] text-[#141A15] dark:text-white leading-tight">
+                        {row.districtName}
+                      </p>
+                      <p className="text-[11px] text-[#647366] dark:text-[#929F94] mt-0.5 leading-tight">
+                        {row.region}
+                      </p>
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      {row.assignedAdmin ? (
+                        <div>
+                          <p className="text-[13px] font-medium text-[#141A15] dark:text-white leading-tight">
+                            {row.assignedAdmin.name}
+                          </p>
+                          <p className="text-[11px] font-mono text-[#647366] dark:text-[#929F94] mt-0.5 leading-tight">
+                            {row.assignedAdmin.email}
+                          </p>
+                        </div>
+                      ) : (
+                        <span className="text-xs italic text-[#8C6D1F] dark:text-[#E7C968]">
+                          No admin assigned
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      {isUnassigned ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-[4px] border border-[#E6C65A] dark:border-[#6A561A] bg-[#FEF3C7] dark:bg-[#3A2D0C] text-[11px] font-semibold text-[#92400E] dark:text-[#FCD34D]">
+                          <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
+                          Unassigned
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-[4px] border border-[#BDDCC6] dark:border-[#2A593A] bg-[#EAF1EC] dark:bg-[#193022] text-[11px] font-semibold text-[#064B2F] dark:text-[#7CE0A0]">
+                          <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+                          Assigned
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap font-mono text-xs tabular-nums">
+                      <span
+                        className={
+                          hasPendingReviews
+                            ? 'inline-flex items-center gap-1 font-bold text-[#92400E] dark:text-[#FCD34D]'
+                            : 'font-medium text-[#4F5D51] dark:text-[#9CA89E]'
+                        }
+                      >
+                        {row.pendingArticlesCount}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap font-mono text-xs tabular-nums">
+                      {hasUnresolvedReports ? (
+                        <span className="inline-flex items-center gap-1.5 font-bold text-[#991B1B] dark:text-[#FCA5A5]">
+                          <span
+                            className="h-2 w-2 rounded-full bg-[#DC2626] shrink-0"
+                            aria-hidden="true"
+                          />
+                          {row.unresolvedReportsCount}
+                        </span>
+                      ) : (
+                        <span className="font-medium text-[#4F5D51] dark:text-[#9CA89E]">
+                          0
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      {isUnassigned ? (
+                        <button
+                          type="button"
+                          onClick={() => openDistrictModal(row)}
+                          aria-label={`Assign District Admin for ${row.districtName}`}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-[4px] cursor-pointer transition-colors bg-[#064B2F] hover:bg-[#003D26] text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#064B2F] dark:focus-visible:outline-[#F5C400]"
+                        >
+                          <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                          Assign
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => openDistrictModal(row)}
+                          aria-label={`Edit District Admin assignment for ${row.districtName}`}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-[4px] cursor-pointer transition-colors border border-[#064B2F]/40 dark:border-[#F5C400]/45 bg-white dark:bg-[#161C18] text-[#064B2F] dark:text-[#F5C400] hover:bg-[#EAF1EC] dark:hover:bg-[#193022] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#064B2F] dark:focus-visible:outline-[#F5C400]"
+                        >
+                          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                          Edit
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </AdminTable>
+          )}
+
+          {/* Compact Centered Assign / Edit District Admin Modal (appears ONLY when triggered) */}
+          {districtModal && (
+            <div
+              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
               role="dialog"
               aria-modal="true"
-              aria-labelledby="transfer-modal-title"
+              aria-labelledby="district-assign-modal-title"
+              onClick={(e) => {
+                if (e.target === e.currentTarget) setDistrictModal(null);
+              }}
             >
-              <div className="w-full max-w-xl bg-white dark:bg-[#171D19] border border-[#DFD9CC] dark:border-[#2E3831] rounded-[6px] p-6 space-y-5 shadow-[0_12px_32px_rgba(0,0,0,0.25)]">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="space-y-1">
-                    <h3
-                      id="transfer-modal-title"
+              <form
+                onSubmit={handleDistrictModalSubmit}
+                className="w-full max-w-md bg-white dark:bg-[#171D19] border border-[#DFD9CC] dark:border-[#2E3831] border-t-[3px] border-t-[#064B2F] dark:border-t-[#F5C400] rounded-[6px] p-6 space-y-4 shadow-[0_14px_36px_rgba(0,0,0,0.22)]"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h2
+                      id="district-assign-modal-title"
                       className="font-serif text-xl font-bold text-[#141A15] dark:text-white"
                     >
-                      Assign District: {transferModal.districtName}
-                    </h3>
-                    <p className="text-xs text-[#647366] dark:text-[#929F94]">
-                      {transferModal.pendingArticlesCount} pending{' '}
-                      {transferModal.pendingArticlesCount === 1 ? 'review' : 'reviews'} ·{' '}
-                      {transferModal.unresolvedReportsCount} unresolved reader{' '}
-                      {transferModal.unresolvedReportsCount === 1 ? 'report' : 'reports'}
+                      Assign District Admin
+                    </h2>
+                    <p className="text-xs text-[#626B64] dark:text-[#9CA89E] mt-0.5">
+                      {districtModal.mode === 'edit'
+                        ? 'Update or remove the assigned administrator for this district.'
+                        : 'Select an authorized District Admin to manage this district.'}
                     </p>
                   </div>
                   <button
                     type="button"
-                    onClick={() => setTransferModal(null)}
-                    aria-label="Close assignment confirmation dialog"
-                    className="p-1.5 rounded-[4px] text-[#626B64] hover:text-[#141A15] dark:hover:text-white cursor-pointer"
+                    onClick={() => setDistrictModal(null)}
+                    aria-label="Close Assign District Admin dialog"
+                    className="p-1 rounded-[4px] text-[#626B64] hover:text-[#141A15] dark:hover:text-white hover:bg-[#F3EFE6] dark:hover:bg-[#232B25] cursor-pointer"
                   >
                     <X className="h-5 w-5" aria-hidden="true" />
                   </button>
                 </div>
 
-                {transferModal.error && (
+                {districtModal.error && (
                   <div
                     role="alert"
                     className="p-3 rounded-[4px] bg-[#FEF2F2] dark:bg-[#341A1A] border border-[#F2C3C3] dark:border-[#6F2A2A] text-xs font-medium text-[#991B1B] dark:text-[#FCA5A5]"
                   >
-                    {transferModal.error}
+                    {districtModal.error}
                   </div>
                 )}
 
-                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 text-xs">
-                  <div className="sm:col-span-5 p-3 rounded-[4px] bg-[#FAF8F3] dark:bg-[#1E2520] border border-[#E5DFD2] dark:border-[#2C352E]">
-                    <p className="uppercase tracking-wider text-[10px] font-bold text-[#647366] dark:text-[#929F94]">
-                      Current Status
-                    </p>
-                    <p className="font-semibold text-sm text-[#92400E] dark:text-[#FCD34D] mt-1">
-                      Unassigned
-                    </p>
+                <div className="space-y-3.5">
+                  {/* 1. District Name (read-only) */}
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="modal-district-name"
+                      className="block text-xs font-semibold text-[#2A332C] dark:text-[#DCE4DD]"
+                    >
+                      District
+                    </label>
+                    <input
+                      id="modal-district-name"
+                      type="text"
+                      readOnly
+                      value={`${districtModal.districtName} (${districtModal.region} Zone)`}
+                      className="w-full h-10 px-3 text-sm font-medium rounded-[4px] bg-[#FAF8F3] dark:bg-[#1E2520] border border-[#DFD9CC] dark:border-[#2E3831] text-[#141A15] dark:text-[#E5ECE6] cursor-default"
+                    />
                   </div>
 
-                  <div className="sm:col-span-7 p-3 rounded-[4px] bg-[#EAF1EC]/70 dark:bg-[#16291D] border border-[#BDDCC6] dark:border-[#2A593A]">
+                  {/* 2. Select District Admin dropdown */}
+                  <div className="space-y-1">
                     <label
-                      htmlFor="proposed-admin-select"
-                      className="block uppercase tracking-wider text-[10px] font-bold text-[#064B2F] dark:text-[#7CE0A0]"
+                      htmlFor="modal-district-admin-select"
+                      className="block text-xs font-semibold text-[#2A332C] dark:text-[#DCE4DD]"
                     >
-                      Eligible District Admin
+                      Select District Admin
                     </label>
                     <select
-                      id="proposed-admin-select"
-                      value={transferModal.proposedAdminId}
+                      id="modal-district-admin-select"
+                      value={districtModal.selectedAdminId}
+                      disabled={districtModal.confirmStep === 'remove' || districtAdmins.length === 0}
                       onChange={(e) =>
-                        setTransferModal({
-                          ...transferModal,
-                          proposedAdminId: e.target.value,
+                        setDistrictModal({
+                          ...districtModal,
+                          selectedAdminId: e.target.value,
+                          confirmStep: null,
                           error: '',
                         })
                       }
-                      className="mt-1.5 w-full h-9 px-2 text-xs font-medium rounded-[4px] bg-white dark:bg-[#141815] border border-[#9BBAA5] dark:border-[#3A6547] text-[#141A15] dark:text-white"
+                      className="w-full h-10 px-3 text-sm rounded-[4px] bg-white dark:bg-[#141815] border border-[#C6D1C4] dark:border-[#344036] text-[#141A15] dark:text-white focus:outline-none focus:border-[#064B2F] dark:focus:border-[#F5C400] disabled:opacity-60"
                     >
-                      <option value="">Select District Admin…</option>
-                      {districtAdmins.map((u) => (
-                        <option key={u.id} value={u.id}>
-                          {u.name} ({ROLE_LABELS[u.role]})
+                      <option value="">
+                        {districtAdmins.length === 0
+                          ? 'No District Admin accounts available'
+                          : 'Select District Admin…'}
+                      </option>
+                      {districtAdmins.map((admin) => (
+                        <option key={admin.id} value={admin.id}>
+                          {admin.name}
                         </option>
                       ))}
                     </select>
                   </div>
+
+                  {/* 3. Admin Email (automatically populated) */}
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="modal-district-admin-email"
+                      className="block text-xs font-semibold text-[#2A332C] dark:text-[#DCE4DD]"
+                    >
+                      Admin Email
+                    </label>
+                    <input
+                      id="modal-district-admin-email"
+                      type="text"
+                      readOnly
+                      value={selectedModalAdmin?.email ?? ''}
+                      placeholder="Displayed automatically after selecting an admin"
+                      className="w-full h-10 px-3 text-sm font-mono rounded-[4px] bg-[#FAF8F3] dark:bg-[#1E2520] border border-[#DFD9CC] dark:border-[#2E3831] text-[#3C4B3E] dark:text-[#C5CFC7] placeholder:font-sans placeholder:text-xs placeholder:text-[#8A958C] cursor-default"
+                    />
+                  </div>
                 </div>
 
-                <div className="p-3.5 rounded-[4px] bg-[#FEF8E2] dark:bg-[#2F2610] border border-[#E6C65A] dark:border-[#6A561A] text-xs text-[#5C3D00] dark:text-[#F3DDA0] leading-relaxed flex items-start gap-2.5">
-                  <ShieldCheck className="h-4 w-4 text-[#9A6700] dark:text-[#F5C400] shrink-0 mt-0.5" aria-hidden="true" />
-                  <p>
-                    {`Confirming assigns ${transferModal.districtName} to the selected District Admin without altering their existing district assignments or account role. `}
-                    <strong>
-                      All articles, reader reports, contributors, and moderation history will be preserved.
-                    </strong>
-                  </p>
-                </div>
+                {/* Inline Confirmation Banner for Reassignment or Removal */}
+                {districtModal.confirmStep === 'reassign' && selectedModalAdmin && districtModal.currentAdmin && (
+                  <div
+                    role="status"
+                    className="p-3 rounded-[4px] bg-[#FEF8E2] dark:bg-[#2F2610] border border-[#E6C65A] dark:border-[#6A561A] text-xs text-[#5C3D00] dark:text-[#F3DDA0] leading-relaxed"
+                  >
+                    Confirm reassigning <strong>{districtModal.districtName}</strong> from{' '}
+                    <strong>{districtModal.currentAdmin.name}</strong> to{' '}
+                    <strong>{selectedModalAdmin.name}</strong>? Existing articles and reports remain preserved.
+                  </div>
+                )}
 
-                <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#EAE4D7] dark:border-[#29322C]">
-                  <button
-                    type="button"
-                    onClick={() => setTransferModal(null)}
-                    className="px-4 py-2 text-xs font-semibold rounded-[4px] border border-[#CFC9BA] dark:border-[#39423A] text-[#3F4C41] dark:text-[#C5CFC7] hover:bg-[#FAF8F3] dark:hover:bg-[#202621] cursor-pointer"
+                {districtModal.confirmStep === 'remove' && districtModal.currentAdmin && (
+                  <div
+                    role="status"
+                    className="p-3 rounded-[4px] bg-[#FEF2F2] dark:bg-[#341A1A] border border-[#F2C3C3] dark:border-[#6F2A2A] text-xs text-[#991B1B] dark:text-[#FCA5A5] leading-relaxed"
                   >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    disabled={!transferModal.proposedAdminId}
-                    onClick={handleConfirmTransfer}
-                    className="px-4 py-2 text-xs font-semibold rounded-[4px] bg-[#064B2F] hover:bg-[#003D26] disabled:opacity-50 disabled:cursor-not-allowed text-white cursor-pointer"
-                  >
-                    Confirm Assignment
-                  </button>
+                    Confirm removing <strong>{districtModal.currentAdmin.name}</strong> from{' '}
+                    <strong>{districtModal.districtName}</strong>? The district will become Unassigned while preserving all articles and reports.
+                  </div>
+                )}
+
+                {/* Modal Footer Actions */}
+                <div className="pt-3 border-t border-[#EAE4D7] dark:border-[#29322C] flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    {districtModal.mode === 'edit' && districtModal.confirmStep === null && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDistrictModal({
+                            ...districtModal,
+                            confirmStep: 'remove',
+                            error: '',
+                          })
+                        }
+                        className="px-2.5 py-2 text-xs font-semibold rounded-[4px] text-[#991B1B] dark:text-[#FCA5A5] hover:bg-[#FEF2F2] dark:hover:bg-[#341A1A] cursor-pointer transition-colors"
+                      >
+                        Remove Assignment
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-2 ml-auto">
+                    {districtModal.confirmStep === 'remove' ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setDistrictModal({ ...districtModal, confirmStep: null })
+                          }
+                          className="px-4 py-2 text-xs font-semibold rounded-[4px] border border-[#CFC9BA] dark:border-[#39423A] text-[#3F4C41] dark:text-[#C5CFC7] hover:bg-[#FAF8F3] dark:hover:bg-[#202621] cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleConfirmRemoval}
+                          className="px-4 py-2 text-xs font-semibold rounded-[4px] bg-[#B91C1C] hover:bg-[#991B1B] text-white cursor-pointer"
+                        >
+                          Confirm Removal
+                        </button>
+                      </>
+                    ) : districtModal.confirmStep === 'reassign' ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setDistrictModal({ ...districtModal, confirmStep: null })
+                          }
+                          className="px-4 py-2 text-xs font-semibold rounded-[4px] border border-[#CFC9BA] dark:border-[#39423A] text-[#3F4C41] dark:text-[#C5CFC7] hover:bg-[#FAF8F3] dark:hover:bg-[#202621] cursor-pointer"
+                        >
+                          Back
+                        </button>
+                        <button
+                          type="submit"
+                          className="px-4 py-2 text-xs font-semibold rounded-[4px] bg-[#064B2F] hover:bg-[#003D26] text-white cursor-pointer"
+                        >
+                          Confirm Reassignment
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setDistrictModal(null)}
+                          className="px-4 py-2 text-xs font-semibold rounded-[4px] border border-[#CFC9BA] dark:border-[#39423A] text-[#3F4C41] dark:text-[#C5CFC7] hover:bg-[#FAF8F3] dark:hover:bg-[#202621] cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={!districtModal.selectedAdminId}
+                          className="px-4 py-2 text-xs font-semibold rounded-[4px] bg-[#064B2F] hover:bg-[#003D26] disabled:opacity-50 disabled:cursor-not-allowed text-white cursor-pointer"
+                        >
+                          {districtModal.mode === 'edit' ? 'Save Changes' : 'Assign Admin'}
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </div>
-              </div>
+              </form>
             </div>
           )}
         </div>

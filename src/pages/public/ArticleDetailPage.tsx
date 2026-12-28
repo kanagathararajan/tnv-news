@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Bookmark, Flag, Heart, Share2, MessageSquare, CornerDownRight, ArrowLeft } from 'lucide-react';
+import { Bookmark, Flag, Heart, Share2, MessageSquare, MessageCircle, CornerDownRight, ArrowLeft, ShieldCheck, Star, Trophy } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { useAssistant } from '../../context/AssistantContext';
 import { getDistrictById, getDistrictName } from '../../mock/districts';
 import {
   canUserEditArticle,
@@ -12,7 +13,7 @@ import {
   getArticleLikeCount,
 } from '../../utils/newsLogic';
 import { EditorialImage } from '../../components/common/EditorialImage';
-import { ArticleCard } from '../../components/news/ArticleCard';
+import { ARTICLE_GRID_CLASS, ArticleCard } from '../../components/news/ArticleCard';
 import { ReportArticleModal } from '../../components/news/ReportArticleModal';
 import { EmptyState, LoadingSkeleton } from '../../components/common/States';
 import { RoleBadge, StatusBadge } from '../../components/common/StatusBadge';
@@ -29,13 +30,17 @@ export function ArticleDetailPage() {
     toggleBookmark,
     addComment,
     addReply,
+    toggleFeaturedArticle,
+    toggleTopStoryArticle,
     pushToast,
   } = useApp();
+  const { openWithArticle } = useAssistant();
 
   const [commentText, setCommentText] = useState('');
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
   const [replyText, setReplyText] = useState('');
   const [reportModalOpen, setReportModalOpen] = useState(false);
+  const [confirmEditorialRemoval, setConfirmEditorialRemoval] = useState<null | 'featured' | 'topStory'>(null);
 
   const rawArticle = articles.find((a) => a.id === id);
   const isAuthorizedToView = canUserViewArticle(currentUser, rawArticle);
@@ -94,6 +99,7 @@ export function ArticleDetailPage() {
   }
 
   const canEdit = canUserEditArticle(currentUser, article);
+  const isSuperAdmin = currentUser?.role === 'super_admin';
 
   const district = getDistrictById(article.districtId);
   const districtName = getDistrictName(article.districtId);
@@ -205,7 +211,7 @@ export function ArticleDetailPage() {
             </div>
 
             {isApproved && (
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => toggleLike(article.id)}
@@ -240,6 +246,14 @@ export function ArticleDetailPage() {
                 </button>
                 <button
                   type="button"
+                  onClick={() => openWithArticle(article)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-[4px] border border-[#064B2F]/35 dark:border-[#F5C400]/45 bg-[#F2F6F2] dark:bg-[#19281E] text-[#064B2F] dark:text-[#F5C400] hover:bg-[#E4EFE6] dark:hover:bg-[#223528] transition-colors cursor-pointer"
+                >
+                  <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                  Ask about this article
+                </button>
+                <button
+                  type="button"
                   onClick={() => setReportModalOpen(true)}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-[4px] border border-[#DFD9CC] dark:border-[#39423A] text-[#626B64] dark:text-[#B5C0B7] hover:border-[#B91C1C]/60 hover:text-[#991B1B] dark:hover:text-[#FCA5A5] hover:bg-[#FEF2F2] dark:hover:bg-[#311717] transition-colors cursor-pointer"
                 >
@@ -249,6 +263,154 @@ export function ArticleDetailPage() {
               </div>
             )}
           </div>
+
+          {/* Super Admin-Only Editorial Curation Controls */}
+          {isSuperAdmin && (
+            <section
+              aria-label="Super Admin Editorial Controls"
+              className="mt-4 p-4 rounded-[6px] bg-[#F5F7F4] dark:bg-[#171E19] border border-[#D4DCD2] dark:border-[#2C372E] border-l-4 border-l-[#064B2F] dark:border-l-[#F5C400] space-y-3"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="h-4 w-4 text-[#064B2F] dark:text-[#F5C400] shrink-0" aria-hidden="true" />
+                  <span className="text-xs font-bold uppercase tracking-wide text-[#064B2F] dark:text-[#F5C400]">
+                    Editorial Curation · Super Admin
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+                  {article.isFeatured && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[3px] bg-[#FEF6D8] dark:bg-[#362B0B] text-[#714D00] dark:text-[#FACC15] border border-[#F4DF8A] dark:border-[#6A5212]">
+                      <Star className="h-3 w-3 fill-current" aria-hidden="true" />
+                      Featured
+                    </span>
+                  )}
+                  {article.isTopStory && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[3px] bg-[#E3F2E8] dark:bg-[#143020] text-[#064B2F] dark:text-[#7CE0A0] border border-[#B7DEC4] dark:border-[#245939]">
+                      <Trophy className="h-3 w-3" aria-hidden="true" />
+                      Top Story
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {!isApproved ? (
+                <p className="text-xs text-[#626B64] dark:text-[#9CA89E]">
+                  Only approved and published articles can be added to Featured News or Top Stories.
+                </p>
+              ) : (
+                <>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (article.isFeatured) {
+                          setConfirmEditorialRemoval('featured');
+                        } else {
+                          setConfirmEditorialRemoval(null);
+                          toggleFeaturedArticle(article.id);
+                        }
+                      }}
+                      aria-pressed={article.isFeatured}
+                      className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-[4px] border transition-colors cursor-pointer ${
+                        article.isFeatured
+                          ? 'bg-[#FEF6D8] dark:bg-[#362B0B] text-[#714D00] dark:text-[#FACC15] border-[#E6C65A] dark:border-[#6A5212] hover:bg-[#FCEEC0] dark:hover:bg-[#44350E]'
+                          : 'bg-[#064B2F] text-white border-[#064B2F] hover:bg-[#003D26] dark:bg-[#F5C400] dark:text-[#003D26] dark:border-[#F5C400] dark:hover:bg-[#E0B300]'
+                      }`}
+                    >
+                      <Star className={`h-3.5 w-3.5 ${article.isFeatured ? 'fill-current' : ''}`} aria-hidden="true" />
+                      {article.isFeatured ? 'Remove from Featured' : 'Add to Featured'}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (article.isTopStory) {
+                          setConfirmEditorialRemoval('topStory');
+                        } else {
+                          setConfirmEditorialRemoval(null);
+                          toggleTopStoryArticle(article.id);
+                        }
+                      }}
+                      aria-pressed={article.isTopStory}
+                      className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-[4px] border transition-colors cursor-pointer ${
+                        article.isTopStory
+                          ? 'bg-[#FEF2F2] dark:bg-[#341A1A] text-[#991B1B] dark:text-[#FCA5A5] border-[#F2C3C3] dark:border-[#6F2A2A] hover:bg-[#FEE2E2] dark:hover:bg-[#432020]'
+                          : 'bg-white dark:bg-[#1E2520] text-[#064B2F] dark:text-[#7CE0A0] border-[#064B2F]/45 dark:border-[#2E5D40] hover:bg-[#E7F4EC] dark:hover:bg-[#223528]'
+                      }`}
+                    >
+                      <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
+                      {article.isTopStory ? 'Remove from Top Stories' : 'Add to Top Stories'}
+                    </button>
+                  </div>
+
+                  {confirmEditorialRemoval && (
+                    <div
+                      role="alertdialog"
+                      aria-label={
+                        confirmEditorialRemoval === 'featured'
+                          ? 'Confirm removal from Featured News'
+                          : 'Confirm removal from Top Stories'
+                      }
+                      className="p-3 rounded-[4px] bg-white dark:bg-[#141815] border border-[#E6C65A] dark:border-[#6A561A] flex flex-wrap items-center justify-between gap-3"
+                    >
+                      <p className="text-xs text-[#3C4B3E] dark:text-[#DCE4DD]">
+                        Remove this article from{' '}
+                        <strong>
+                          {confirmEditorialRemoval === 'featured' ? 'Featured News' : 'Top Stories'}
+                        </strong>
+                        ?
+                        {confirmEditorialRemoval === 'featured' && article.isTopStory
+                          ? ' It will remain in Top Stories.'
+                          : confirmEditorialRemoval === 'topStory' && article.isFeatured
+                            ? ' It will remain in Featured News.'
+                            : ''}
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setConfirmEditorialRemoval(null)}
+                          className="px-3 py-1.5 text-xs font-semibold rounded-[4px] border border-[#CFC9BA] dark:border-[#39423A] text-[#3F4C41] dark:text-[#C5CFC7] hover:bg-[#FAF8F3] dark:hover:bg-[#202621] cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (confirmEditorialRemoval === 'featured') {
+                              toggleFeaturedArticle(article.id);
+                            } else {
+                              toggleTopStoryArticle(article.id);
+                            }
+                            setConfirmEditorialRemoval(null);
+                          }}
+                          className="px-3 py-1.5 text-xs font-semibold rounded-[4px] bg-[#B91C1C] hover:bg-[#991B1B] text-white cursor-pointer"
+                        >
+                          Confirm Remove
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {(article.featuredBy || article.topStoryBy) && (
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-[#626B64] dark:text-[#9CA89E]">
+                      {article.isFeatured && article.featuredBy && (
+                        <span>
+                          Featured by {article.featuredBy}
+                          {article.featuredAt ? ` on ${formatShortDate(article.featuredAt)}` : ''}
+                        </span>
+                      )}
+                      {article.isTopStory && article.topStoryBy && (
+                        <span>
+                          Added to Top Stories by {article.topStoryBy}
+                          {article.topStoryAt ? ` on ${formatShortDate(article.topStoryAt)}` : ''}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </>
+              )}
+            </section>
+          )}
         </header>
 
         {/* Lead photo */}
@@ -406,7 +568,7 @@ export function ArticleDetailPage() {
               <h2 className="font-serif text-2xl font-bold text-[#104D2B] dark:text-white">
                 More News from {districtName}
               </h2>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              <div className={ARTICLE_GRID_CLASS}>
                 {sameDistrictArticles.map((art) => (
                   <ArticleCard key={art.id} article={art} />
                 ))}
@@ -417,7 +579,7 @@ export function ArticleDetailPage() {
             <h2 className="font-serif text-2xl font-bold text-[#104D2B] dark:text-white">
               Related Across Tamil Nadu
             </h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div className={ARTICLE_GRID_CLASS}>
               {relatedArticles.map((art) => (
                 <ArticleCard key={art.id} article={art} />
               ))}

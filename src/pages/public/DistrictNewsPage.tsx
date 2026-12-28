@@ -3,7 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import { MapPin } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { getDistrictBySlug, OPERATIONAL_DISTRICTS } from '../../mock/districts';
-import { ArticleCard } from '../../components/news/ArticleCard';
+import { ARTICLE_GRID_CLASS, ArticleCard } from '../../components/news/ArticleCard';
 import { DistrictBellButton } from '../../components/common/DistrictBellButton';
 import { NewsFilterBar } from '../../components/news/NewsFilterBar';
 import { EmptyState } from '../../components/common/States';
@@ -192,7 +192,7 @@ export function DistrictNewsPage() {
           }
         />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className={ARTICLE_GRID_CLASS}>
           {displayedArticles.map((article) => (
             <ArticleCard key={article.id} article={article} />
           ))}

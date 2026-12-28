@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { HeroCarousel } from '../../components/news/HeroCarousel';
-import { ArticleCard } from '../../components/news/ArticleCard';
+import { ARTICLE_GRID_CLASS, ArticleCard } from '../../components/news/ArticleCard';
 import { NewsFilterBar } from '../../components/news/NewsFilterBar';
 import { EmptyState, LoadingSkeleton } from '../../components/common/States';
 import { ALL_NEWS_CATEGORY } from '../../styles/theme';
@@ -145,7 +145,7 @@ export function HomePage() {
             }
           />
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className={ARTICLE_GRID_CLASS}>
             {filteredCategoryArticles.map((article) => (
               <ArticleCard key={article.id} article={article} />
             ))}
@@ -155,8 +155,7 @@ export function HomePage() {
     );
   }
 
-  const leadDispatch = latestDispatches[0];
-  const gridDispatches = latestDispatches.slice(1, 7);
+  const dispatchGridArticles = latestDispatches.slice(0, 6);
 
   return (
     <div className="space-y-12">
@@ -208,17 +207,10 @@ export function HomePage() {
                 }
               />
             ) : (
-              <div className="space-y-5">
-                {leadDispatch && (
-                  <ArticleCard article={leadDispatch} variant="lead" />
-                )}
-                {gridDispatches.length > 0 && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                    {gridDispatches.map((article) => (
-                      <ArticleCard key={article.id} article={article} />
-                    ))}
-                  </div>
-                )}
+              <div className={ARTICLE_GRID_CLASS}>
+                {dispatchGridArticles.map((article) => (
+                  <ArticleCard key={article.id} article={article} />
+                ))}
               </div>
             )}
           </section>
@@ -288,7 +280,7 @@ export function HomePage() {
             description="Approved dispatches from across Tamil Nadu will appear here once published."
           />
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className={ARTICLE_GRID_CLASS}>
             {whatsHappeningArticles.map((article) => (
               <ArticleCard key={article.id} article={article} />
             ))}

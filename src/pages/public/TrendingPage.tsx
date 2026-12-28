@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Heart, MessageSquare } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { ArticleCard } from '../../components/news/ArticleCard';
+import { ARTICLE_GRID_CLASS, ArticleCard } from '../../components/news/ArticleCard';
 import { EmptyState } from '../../components/common/States';
 import { getTrendingArticles } from '../../utils/newsLogic';
 
@@ -39,7 +39,7 @@ export function TrendingPage() {
           description="Published articles automatically appear here once readers like them within the rolling 24-hour window."
         />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className={ARTICLE_GRID_CLASS}>
           {trendingArticles.map((article, idx) => (
             <div key={article.id} className="flex flex-col h-full">
               <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px] font-medium text-[#626B64] dark:text-[#9CA89E] tabular-nums">
@@ -63,7 +63,7 @@ export function TrendingPage() {
                   </span>
                 </div>
               </div>
-              <div className="flex-1">
+              <div className="flex-1 flex flex-col">
                 <ArticleCard article={article} />
               </div>
             </div>

@@ -298,6 +298,24 @@ export const mockApi = {
     return { success: true, data: true };
   },
 
+  authorizeEditorialSelection(
+    actor: User | null,
+    article: Pick<Article, 'status'> | null | undefined,
+  ): ApiResult<true> {
+    const superCheck = this.authorizeSuperAdminAction(actor);
+    if (!superCheck.success) return superCheck;
+    if (!article) {
+      return { success: false, error: 'Article could not be found.' };
+    }
+    if (article.status !== 'approved') {
+      return {
+        success: false,
+        error: 'Only approved and published articles can be added to Featured News or Top Stories.',
+      };
+    }
+    return { success: true, data: true };
+  },
+
   authorizeDistrictAssignment(
     actor: User | null,
     targetUser: User | null | undefined,

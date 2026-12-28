@@ -87,7 +87,11 @@ export interface Article {
   removedByUserId?: string;
   removedByName?: string;
   isFeatured: boolean; // Manually selected by Super Admin for Hero Carousel
+  featuredBy?: string;
+  featuredAt?: string;
   isTopStory: boolean; // Manually selected by Super Admin independently of Featured
+  topStoryBy?: string;
+  topStoryAt?: string;
   isTrending?: boolean; // Deprecated static flag; trending is computed from 24h likeEvents
   trendingRank?: number;
   likedByUserIds: string[];
