@@ -127,6 +127,21 @@ body {
   background: rgba(245, 196, 0, 0.22);
 }
 
+@keyframes tnvExpandPanel {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.tnv-expand-panel {
+  animation: tnvExpandPanel 180ms ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

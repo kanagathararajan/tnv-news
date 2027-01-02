@@ -2,9 +2,10 @@ import { Link } from 'react-router-dom';
 import { Bookmark } from 'lucide-react';
 import { Article } from '../../types';
 import { useApp } from '../../context/AppContext';
-import { getDistrictById, getDistrictName } from '../../mock/districts';
+import { GENERAL_DISTRICT_ID, getDistrictById, getDistrictName } from '../../mock/districts';
 import { formatShortDate, getEstimatedReadTime } from '../../utils/newsLogic';
 import { EditorialImage } from '../common/EditorialImage';
+import { DistrictMapOutline } from '../common/DistrictMapOutline';
 
 /**
  * Shared responsive CSS Grid classes for uniform article listings across the app:
@@ -30,7 +31,9 @@ export function ArticleCard({
   const readMinutes = getEstimatedReadTime(article);
   const isSaved = currentUser ? userBookmarks.includes(article.id) : false;
   const district = getDistrictById(article.districtId);
-  const districtLabel = district?.isGeneral ? '' : getDistrictName(article.districtId);
+  const isStatewide = Boolean(district?.isGeneral);
+  const districtLabel = isStatewide ? 'Tamil Nadu' : getDistrictName(article.districtId);
+  const outlineDistrictId = isStatewide ? GENERAL_DISTRICT_ID : article.districtId;
 
   const displayCategory =
     article.category === 'Natural Disasters' ? 'Disaster & Relief' : article.category;
@@ -52,11 +55,15 @@ export function ArticleCard({
           />
         </Link>
         <div className="flex-1 min-w-0">
-          {districtLabel && (
-            <p className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#064B2F] dark:text-[#F5C400] truncate">
-              {districtLabel}
-            </p>
-          )}
+          <p className="inline-flex items-center gap-1 max-w-full text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#064B2F] dark:text-[#F5C400]">
+            <span className="truncate">{districtLabel}</span>
+            <DistrictMapOutline
+              districtId={outlineDistrictId}
+              size={14}
+              strokeWidth={1.2}
+              className="text-[#064B2F] dark:text-[#F5C400]"
+            />
+          </p>
           <Link to={`/article/${article.id}`}>
             <h3 className="mt-0.5 font-serif text-[13.5px] font-bold leading-[1.32] text-[#141A15] dark:text-[#F2F4F1] group-hover:text-[#064B2F] dark:group-hover:text-[#F5C400] transition-colors line-clamp-3">
               {article.title}
@@ -89,21 +96,23 @@ export function ArticleCard({
 
       {/* Flex column body ensuring equal height & aligned bottom metadata */}
       <div className="flex-1 flex flex-col p-4 min-w-0">
-        {/* 2 & 3. Category label and District name */}
+        {/* 2 & 3. Category label and District name with geographical outline */}
         <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] min-w-0">
           <span className="text-[#064B2F] dark:text-[#F5C400] truncate">
             {displayCategory}
           </span>
-          {districtLabel && (
-            <>
-              <span className="text-[#B8B2A3] dark:text-[#4C584F] shrink-0" aria-hidden="true">
-                ·
-              </span>
-              <span className="text-[#5C665E] dark:text-[#9FAEA1] truncate">
-                {districtLabel}
-              </span>
-            </>
-          )}
+          <span className="text-[#B8B2A3] dark:text-[#4C584F] shrink-0" aria-hidden="true">
+            ·
+          </span>
+          <span className="inline-flex items-center gap-1 min-w-0 text-[#5C665E] dark:text-[#9FAEA1]">
+            <span className="truncate">{districtLabel}</span>
+            <DistrictMapOutline
+              districtId={outlineDistrictId}
+              size={15}
+              strokeWidth={1.2}
+              className="text-[#064B2F] dark:text-[#7CE0A0]"
+            />
+          </span>
         </div>
 
         {/* 4. Headline with consistent maximum height */}

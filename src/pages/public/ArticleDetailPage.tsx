@@ -1,9 +1,12 @@
 import { useMemo, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
-import { Bookmark, Flag, Heart, Share2, MessageSquare, MessageCircle, CornerDownRight, ArrowLeft, ShieldCheck, Star, Trophy } from 'lucide-react';
+import { useParams, useNavigate, Link } from 'react-router-dom';
+import { Bookmark, Flag, Heart, Share2, MessageSquare, CornerDownRight, ArrowLeft, ShieldCheck, Star, Trophy } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { useAssistant } from '../../context/AssistantContext';
 import { getDistrictById, getDistrictName } from '../../mock/districts';
+import {
+  getMoreFromDistrictRoute,
+  hasInternalHistory,
+} from '../../utils/articleNavigation';
 import {
   canUserEditArticle,
   canUserViewArticle,
@@ -20,6 +23,7 @@ import { RoleBadge, StatusBadge } from '../../components/common/StatusBadge';
 
 export function ArticleDetailPage() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const {
     isHydrating,
     articles,
@@ -34,7 +38,6 @@ export function ArticleDetailPage() {
     toggleTopStoryArticle,
     pushToast,
   } = useApp();
-  const { openWithArticle } = useAssistant();
 
   const [commentText, setCommentText] = useState('');
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
@@ -133,16 +136,37 @@ export function ArticleDetailPage() {
     pushToast('Link copied', 'Share link ready for pasting.', 'info');
   };
 
+  const moreFromDistrictRoute = getMoreFromDistrictRoute(district);
+
+  const handleGoBack = () => {
+    if (hasInternalHistory(window.history.state)) {
+      navigate(-1);
+    } else {
+      navigate('/', { replace: true });
+    }
+  };
+
   return (
     <div className="space-y-12">
       <div className="max-w-[780px] mx-auto">
-        <Link
-          to={district?.isGeneral ? '/general' : `/district/${district?.slug ?? 'chennai'}`}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#176B3A] dark:text-[#FACC15] hover:underline mb-5"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          More from {districtName}
-        </Link>
+        <div className="inline-flex items-center gap-1.5 mb-5">
+          <button
+            type="button"
+            onClick={handleGoBack}
+            aria-label="Go back to previous page"
+            title="Go back"
+            className="inline-flex items-center justify-center p-0.5 -ml-0.5 rounded-[3px] text-[#176B3A] dark:text-[#FACC15] hover:bg-[#EAF1EC] dark:hover:bg-[#1E2E23] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#176B3A] dark:focus-visible:outline-[#FACC15]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+          <Link
+            to={moreFromDistrictRoute}
+            aria-label={`More from ${districtName}`}
+            className="text-xs font-semibold text-[#176B3A] dark:text-[#FACC15] hover:underline rounded-[2px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#176B3A] dark:focus-visible:outline-[#FACC15]"
+          >
+            More from {districtName}
+          </Link>
+        </div>
 
         {/* Authorized Preview Banner for unpublished articles */}
         {!isApproved && (
@@ -243,14 +267,6 @@ export function ArticleDetailPage() {
                 >
                   <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
                   Share
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openWithArticle(article)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-[4px] border border-[#064B2F]/35 dark:border-[#F5C400]/45 bg-[#F2F6F2] dark:bg-[#19281E] text-[#064B2F] dark:text-[#F5C400] hover:bg-[#E4EFE6] dark:hover:bg-[#223528] transition-colors cursor-pointer"
-                >
-                  <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                  Ask about this article
                 </button>
                 <button
                   type="button"

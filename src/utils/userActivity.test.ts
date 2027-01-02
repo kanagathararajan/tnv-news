@@ -75,10 +75,15 @@ function makeReport(overrides: Partial<ArticleReport>): ArticleReport {
   };
 }
 
-test('Reader activity summary counts only approved saved/liked articles and comments+replies', () => {
+test('Reader activity summary counts only approved saved/liked articles, comments+replies, and real lastActivityAt', () => {
   const reader = makeUser({ id: 'u-reader', role: 'reader' });
   const articles = [
-    makeArticle({ id: 'a1', status: 'approved', likedByUserIds: ['u-reader', 'other'] }),
+    makeArticle({
+      id: 'a1',
+      status: 'approved',
+      likedByUserIds: ['u-reader', 'other'],
+      likeEvents: [{ userId: 'u-reader', likedAt: '2026-10-04T09:00:00Z' }],
+    }),
     makeArticle({ id: 'a2', status: 'approved', likedByUserIds: ['other'] }),
     makeArticle({ id: 'a3', status: 'pending', likedByUserIds: ['u-reader'] }),
     makeArticle({ id: 'a4', status: 'removed', likedByUserIds: ['u-reader'] }),
@@ -108,7 +113,7 @@ test('Reader activity summary counts only approved saved/liked articles and comm
           authorName: 'Reader',
           authorRole: 'reader',
           content: 'Welcome!',
-          createdAt: '2026-10-03T12:00:00Z',
+          createdAt: '2026-10-05T12:00:00Z',
         },
       ],
     },
@@ -119,35 +124,74 @@ test('Reader activity summary counts only approved saved/liked articles and comm
     articlesSaved: 2,
     articlesLiked: 1,
     commentsCount: 2,
+    lastActivityAt: '2026-10-05T12:00:00Z',
   });
   assert.equal('totalArticlesWritten' in summary, false);
   assert.equal('publishedArticles' in summary, false);
+  assert.equal('articlesRead' in summary, false);
 });
 
-test('Author activity summary excludes drafts and computes counts, districts covered, and recent articles', () => {
+test('Author activity summary excludes drafts, isolates by user ID, and computes real timestamps', () => {
   const author = makeUser({ id: 'u-author', role: 'volunteer_author' });
   const articles = [
-    makeArticle({ id: 'a1', status: 'approved', districtId: 'chennai', publishedAt: '2026-10-05T08:00:00Z' }),
-    makeArticle({ id: 'a2', status: 'pending', districtId: 'madurai', submittedAt: '2026-10-07T08:00:00Z' }),
-    makeArticle({ id: 'a3', status: 'rejected', districtId: 'chennai', submittedAt: '2026-10-06T08:00:00Z' }),
+    makeArticle({
+      id: 'a1',
+      status: 'approved',
+      districtId: 'chennai',
+      submittedAt: '2026-10-04T08:00:00Z',
+      publishedAt: '2026-10-05T08:00:00Z',
+    }),
+    makeArticle({
+      id: 'a2',
+      status: 'pending',
+      districtId: 'madurai',
+      submittedAt: '2026-10-07T08:00:00Z',
+    }),
+    makeArticle({
+      id: 'a3',
+      status: 'rejected',
+      districtId: 'chennai',
+      submittedAt: '2026-10-06T08:00:00Z',
+    }),
     makeArticle({ id: 'a4', status: 'draft', districtId: 'salem' }),
-    makeArticle({ id: 'a5', authorId: 'other-author', status: 'approved', districtId: 'coimbatore' }),
+    makeArticle({
+      id: 'a5',
+      authorId: 'other-author',
+      status: 'approved',
+      districtId: 'coimbatore',
+      publishedAt: '2026-11-01T08:00:00Z',
+    }),
+  ];
+  const notifications: AppNotification[] = [
+    {
+      id: 'n-rej',
+      userId: 'u-author',
+      districtId: 'chennai',
+      articleId: 'a3',
+      headline: 'Article Rejected',
+      message: 'Please revise sources.',
+      createdAt: '2026-10-08T10:00:00Z',
+      readByUserIds: [],
+      type: 'moderation',
+    },
   ];
 
-  const summary = getAuthorActivitySummary(author, articles);
+  const summary = getAuthorActivitySummary(author, articles, notifications);
   assert.equal(summary.totalArticlesWritten, 3);
   assert.equal(summary.publishedArticles, 1);
   assert.equal(summary.pendingArticles, 1);
   assert.equal(summary.rejectedArticles, 1);
-  assert.equal(summary.districtsCoveredCount, 2);
-  assert.deepEqual(summary.districtIds, ['chennai', 'madurai']);
+  assert.equal(summary.lastSubmittedAt, '2026-10-07T08:00:00Z');
+  assert.equal(summary.lastApprovedAt, '2026-10-05T08:00:00Z');
+  assert.equal(summary.lastRejectedAt, '2026-10-08T10:00:00Z');
+  assert.equal(summary.lastActivityAt, '2026-10-08T10:00:00Z');
   assert.deepEqual(
     summary.recentArticles.map((r) => r.id),
     ['a2', 'a3', 'a1'],
   );
 });
 
-test('District Admin activity summary scopes counts to assigned districts and includes real admin logs', () => {
+test('District Admin activity summary scopes counts and reportsOnArticles strictly to assigned districts', () => {
   const admin = makeUser({
     id: 'u-admin',
     role: 'district_admin',
@@ -190,12 +234,23 @@ test('District Admin activity summary scopes counts to assigned districts and in
     },
     {
       id: 'n2',
+      userId: 'u-admin',
+      districtId: 'salem',
+      articleId: 'a2',
+      headline: 'Article Approved',
+      message: 'Approved report.',
+      createdAt: '2026-10-10T08:00:00Z',
+      readByUserIds: [],
+      type: 'moderation',
+    },
+    {
+      id: 'n3',
       userId: 'other-user',
       districtId: 'madurai',
       articleId: '',
       headline: 'New District Assigned',
       message: 'Other admin assignment.',
-      createdAt: '2026-10-10T10:00:00Z',
+      createdAt: '2026-10-11T10:00:00Z',
       readByUserIds: [],
     },
   ];
@@ -206,15 +261,16 @@ test('District Admin activity summary scopes counts to assigned districts and in
   assert.equal(summary.pendingReviews, 1);
   assert.equal(summary.approvedArticles, 1);
   assert.equal(summary.rejectedArticles, 1);
+  assert.equal(summary.reportsOnArticles, 2);
   assert.equal(summary.unresolvedReports, 1);
   assert.equal(summary.resolvedReports, 1);
-  assert.deepEqual(
-    summary.recentActivities.map((a) => a.id),
-    ['report-r2', 'removed-a5', 'notif-n1'],
-  );
+  assert.equal(summary.lastReportReviewedAt, '2026-10-09T12:00:00Z');
+  assert.equal(summary.lastApprovedAt, '2026-10-10T08:00:00Z');
+  assert.equal(summary.lastRejectedAt, null);
+  assert.equal(summary.lastActivityAt, '2026-10-10T08:00:00Z');
 });
 
-test('Super Admin activity summary aggregates platform counts and recorded management actions', () => {
+test('Super Admin activity summary computes platform counts, assigned districts, and real timestamps without permissions list', () => {
   const superAdmin = makeUser({
     id: 'u-super',
     name: 'Aravindhan B',
@@ -224,6 +280,8 @@ test('Super Admin activity summary aggregates platform counts and recorded manag
     superAdmin,
     makeUser({ id: 'u-r1', role: 'reader' }),
     makeUser({ id: 'u-a1', role: 'volunteer_author' }),
+    makeUser({ id: 'u-d1', role: 'district_admin', assignedDistrictIds: ['chennai', 'salem'] }),
+    makeUser({ id: 'u-d2', role: 'district_admin', assignedDistrictIds: ['salem', 'madurai'] }),
   ];
   const articles = [
     makeArticle({
@@ -233,19 +291,21 @@ test('Super Admin activity summary aggregates platform counts and recorded manag
       removedByName: 'Aravindhan B',
       removedAt: '2026-10-10T09:00:00Z',
     }),
+    makeArticle({ id: 'a2', status: 'draft' }),
   ];
   const reports = [
     makeReport({
       id: 'r1',
-      status: 'escalated',
-      escalatedToSuperAdmin: true,
-      escalatedAt: '2026-10-11T09:00:00Z',
+      status: 'resolved',
+      reviewedByUserId: 'u-super',
+      reviewedByName: 'Aravindhan B',
+      reviewedAt: '2026-10-11T09:00:00Z',
     }),
   ];
   const notifications: AppNotification[] = [
     {
       id: 'n1',
-      userId: 'u-admin-b',
+      userId: 'u-d1',
       districtId: 'salem',
       articleId: '',
       headline: 'District Reassigned',
@@ -271,17 +331,19 @@ test('Super Admin activity summary aggregates platform counts and recorded manag
     notifications,
     breakingNews,
   );
-  assert.equal(summary.totalUsersManaged, 3);
+  assert.equal(summary.totalUsersManaged, 5);
+  assert.equal(summary.totalArticles, 1);
+  assert.equal(summary.assignedDistrictsCount, 3);
   assert.equal(summary.totalDistricts, 35);
-  assert.equal(summary.administrativeActivitiesCount, 4);
-  assert.equal(summary.systemManagementPermissions.length > 0, true);
-  assert.deepEqual(
-    summary.recentActivities.map((a) => a.category),
-    ['breaking', 'district', 'report', 'moderation'],
-  );
+  assert.equal(summary.totalReports, 1);
+  assert.equal(summary.lastArticleModeratedAt, '2026-10-10T09:00:00Z');
+  assert.equal(summary.lastReportReviewedAt, '2026-10-11T09:00:00Z');
+  assert.equal(summary.lastDistrictAssignmentAt, '2026-10-12T09:00:00Z');
+  assert.equal(summary.lastActivityAt, '2026-10-13T09:00:00Z');
+  assert.equal('systemManagementPermissions' in summary, false);
 });
 
-test('Super Admin activity summary includes Featured and Top Story curation metadata', () => {
+test('Super Admin activity summary includes Featured and Top Story curation timestamps', () => {
   const superAdmin = makeUser({
     id: 'u-super',
     name: 'Aravindhan Balasubramanian',
@@ -315,6 +377,7 @@ test('Super Admin activity summary includes Featured and Top Story curation meta
     emptyBreaking,
   );
   assert.equal(summary.administrativeActivitiesCount, 2);
+  assert.equal(summary.lastArticleModeratedAt, '2026-10-15T09:00:00Z');
   assert.deepEqual(
     summary.recentActivities.map((a) => a.action),
     ['Added article to Top Stories', 'Added article to Featured News'],

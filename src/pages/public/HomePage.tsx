@@ -5,6 +5,8 @@ import { useApp } from '../../context/AppContext';
 import { HeroCarousel } from '../../components/news/HeroCarousel';
 import { ARTICLE_GRID_CLASS, ArticleCard } from '../../components/news/ArticleCard';
 import { NewsFilterBar } from '../../components/news/NewsFilterBar';
+import { GENERAL_DISTRICT_ID } from '../../mock/districts';
+import { DistrictMapOutline } from '../../components/common/DistrictMapOutline';
 import { EmptyState, LoadingSkeleton } from '../../components/common/States';
 import { ALL_NEWS_CATEGORY } from '../../styles/theme';
 import {
@@ -260,9 +262,15 @@ export function HomePage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2
             id="whats-happening-heading"
-            className="font-serif text-2xl font-bold text-[#141A15] dark:text-white tracking-tight"
+            className="font-serif text-2xl font-bold text-[#141A15] dark:text-white tracking-tight inline-flex flex-wrap items-center gap-2.5"
           >
-            What's Happening in TN
+            <span>What's Happening in TN</span>
+            <DistrictMapOutline
+              districtId={GENERAL_DISTRICT_ID}
+              size={38}
+              strokeWidth={1.5}
+              className="text-[#064B2F] dark:text-[#7CE0A0]"
+            />
           </h2>
           <Link
             to="/general"

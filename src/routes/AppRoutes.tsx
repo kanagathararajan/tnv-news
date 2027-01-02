@@ -1,4 +1,12 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { useEffect, useRef } from 'react';
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+  useLocation,
+  useNavigationType,
+} from 'react-router-dom';
 import { AppLayout } from '../components/layout/AppLayout';
 import { HomePage } from '../pages/public/HomePage';
 import { DistrictNewsPage } from '../pages/public/DistrictNewsPage';
@@ -17,9 +25,51 @@ import { MySubmissionsPage } from '../pages/author/MySubmissionsPage';
 import { DistrictAdminDashboard } from '../pages/admin/DistrictAdminDashboard';
 import { SuperAdminDashboard } from '../pages/superadmin/SuperAdminDashboard';
 
+const scrollPositionsByKey = new Map<string, number>();
+
+function ScrollPositionManager() {
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  const activeKeyRef = useRef(location.key);
+  const restoringRef = useRef(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      if (restoringRef.current) return;
+      scrollPositionsByKey.set(activeKeyRef.current, window.scrollY);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    const targetKey = location.key;
+    const savedY = scrollPositionsByKey.get(targetKey);
+    activeKeyRef.current = targetKey;
+
+    if (navigationType === 'POP' && typeof savedY === 'number') {
+      restoringRef.current = true;
+      const raf1 = window.requestAnimationFrame(() => {
+        window.scrollTo({ top: savedY, behavior: 'instant' as ScrollBehavior });
+        window.requestAnimationFrame(() => {
+          window.scrollTo({ top: savedY, behavior: 'instant' as ScrollBehavior });
+          restoringRef.current = false;
+        });
+      });
+      return () => {
+        restoringRef.current = false;
+        window.cancelAnimationFrame(raf1);
+      };
+    }
+  }, [location.key, navigationType]);
+
+  return null;
+}
+
 export function AppRoutes() {
   return (
     <BrowserRouter>
+      <ScrollPositionManager />
       <Routes>
         {/* Dedicated Auth routes */}
         <Route path="/login" element={<LoginPage />} />

@@ -5,6 +5,7 @@ import { useApp } from '../../context/AppContext';
 import { getDistrictBySlug, OPERATIONAL_DISTRICTS } from '../../mock/districts';
 import { ARTICLE_GRID_CLASS, ArticleCard } from '../../components/news/ArticleCard';
 import { DistrictBellButton } from '../../components/common/DistrictBellButton';
+import { DistrictMapOutline } from '../../components/common/DistrictMapOutline';
 import { NewsFilterBar } from '../../components/news/NewsFilterBar';
 import { EmptyState } from '../../components/common/States';
 import { ALL_NEWS_CATEGORY } from '../../styles/theme';
@@ -90,8 +91,14 @@ export function DistrictNewsPage() {
             <span>{district.region} Zone · District Edition</span>
           </div>
           <div className="flex flex-wrap items-center gap-3 sm:gap-4">
-            <h1 className="font-serif text-3xl sm:text-4xl font-bold text-[#104D2B] dark:text-white headline-balance">
-              {district.name} News
+            <h1 className="font-serif text-3xl sm:text-4xl font-bold text-[#104D2B] dark:text-white headline-balance inline-flex flex-wrap items-center gap-2.5 sm:gap-3">
+              <span>{district.name} News</span>
+              <DistrictMapOutline
+                districtId={district.id}
+                size={36}
+                strokeWidth={1.5}
+                className="text-[#064B2F] dark:text-[#7CE0A0]"
+              />
             </h1>
             <DistrictBellButton districtId={district.id} />
           </div>

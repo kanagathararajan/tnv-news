@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ChevronDown, MapPin } from 'lucide-react';
 import { OPERATIONAL_DISTRICTS } from '../../mock/districts';
+import { DistrictMapOutline } from '../common/DistrictMapOutline';
 
 interface DistrictDropdownProps {
   onSelect?: () => void;
@@ -60,13 +61,23 @@ export function DistrictDropdown({ onSelect }: DistrictDropdownProps) {
                 key={district.id}
                 to={`/district/${district.slug}`}
                 onClick={onSelect}
-                className={`block px-2.5 py-1.5 rounded-[4px] text-[13px] transition-colors ${
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-[4px] text-[13px] transition-colors min-w-0 ${
                   active
                     ? 'bg-[#064B2F] text-white font-semibold'
                     : 'text-[#2D3B30] dark:text-[#C8D3CA] hover:bg-[#EFECE3] dark:hover:bg-[#202822]'
                 }`}
               >
-                {district.name}
+                <span className="truncate">{district.name}</span>
+                <DistrictMapOutline
+                  districtId={district.id}
+                  size={18}
+                  strokeWidth={1.25}
+                  className={
+                    active
+                      ? 'text-[#F5C400]'
+                      : 'text-[#064B2F] dark:text-[#7CE0A0]'
+                  }
+                />
               </Link>
             );
           })}

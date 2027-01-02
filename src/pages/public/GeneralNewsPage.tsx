@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { getDistrictName } from '../../mock/districts';
+import { GENERAL_DISTRICT_ID, getDistrictName } from '../../mock/districts';
 import { ARTICLE_GRID_CLASS, ArticleCard } from '../../components/news/ArticleCard';
+import { DistrictMapOutline } from '../../components/common/DistrictMapOutline';
 import { SearchBar } from '../../components/common/SearchBar';
 import { NewsFilterBar } from '../../components/news/NewsFilterBar';
 import { EmptyState } from '../../components/common/States';
@@ -59,8 +60,14 @@ export function GeneralNewsPage() {
   return (
     <div className="space-y-7">
       <div className="bg-white/95 dark:bg-[#161C18]/95 border border-[#DFD9CC] dark:border-[#29322C] border-t-[3px] border-t-[#064B2F] dark:border-t-[#F5C400] rounded-[4px] p-6">
-        <h1 className="font-serif text-3xl sm:text-4xl font-bold text-[#141A15] dark:text-white tracking-tight">
-          What's Happening in TN
+        <h1 className="font-serif text-3xl sm:text-4xl font-bold text-[#141A15] dark:text-white tracking-tight inline-flex flex-wrap items-center gap-3">
+          <span>What's Happening in TN</span>
+          <DistrictMapOutline
+            districtId={GENERAL_DISTRICT_ID}
+            size={40}
+            strokeWidth={1.5}
+            className="text-[#064B2F] dark:text-[#7CE0A0]"
+          />
         </h1>
       </div>
 

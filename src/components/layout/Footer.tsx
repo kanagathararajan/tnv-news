@@ -47,8 +47,12 @@ const SOCIAL_LINKS: {
     href: 'https://facebook.com/tamilnaduvolunteers',
     ariaLabel: 'Follow Tamil Nadu Volunteers on Facebook (opens in a new tab)',
     icon: (
-      <svg viewBox="0 0 24 24" fill="currentColor" className="h-[17px] w-[17px]" aria-hidden="true">
-        <path d="M13.5 21v-8.2h2.76l.41-3.2H13.5V7.56c0-.93.26-1.56 1.59-1.56h1.7V3.14c-.3-.04-1.31-.13-2.49-.13-2.46 0-4.15 1.5-4.15 4.26v2.33H7.36v3.2h2.79V21h3.35Z" />
+      <svg viewBox="0 0 24 24" className="h-6 w-6 shrink-0" aria-hidden="true">
+        <circle cx="12" cy="12" r="11" fill="#1877F2" />
+        <path
+          fill="#FFFFFF"
+          d="M13.5 21v-7.7h2.58l.39-3H13.5V8.4c0-.87.24-1.46 1.49-1.46h1.59V4.26c-.28-.04-1.22-.12-2.32-.12-2.3 0-3.87 1.4-3.87 3.97v2.19H7.8v3h2.59V21h3.11Z"
+        />
       </svg>
     ),
   },
@@ -57,11 +61,24 @@ const SOCIAL_LINKS: {
     href: 'https://www.instagram.com/TamilNaduVolunteers/',
     ariaLabel: 'Follow Tamil Nadu Volunteers on Instagram (opens in a new tab)',
     icon: (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className="h-[17px] w-[17px]" aria-hidden="true">
-        <rect x="3" y="3" width="18" height="18" rx="5" />
-        <circle cx="12" cy="12" r="4" />
-        <circle cx="17.5" cy="6.5" r="0.75" fill="currentColor" stroke="none" />
-      </svg>
+      <span
+        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px] bg-[linear-gradient(45deg,#F58529_0%,#DD2A7B_48%,#8134AF_78%,#515BD4_100%)] text-white"
+        aria-hidden="true"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.1"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="h-[17px] w-[17px]"
+        >
+          <rect x="3" y="3" width="18" height="18" rx="5" />
+          <circle cx="12" cy="12" r="4" />
+          <circle cx="17.5" cy="6.5" r="0.9" fill="currentColor" stroke="none" />
+        </svg>
+      </span>
     ),
   },
   {
@@ -69,7 +86,12 @@ const SOCIAL_LINKS: {
     href: 'https://x.com/TNVolunteersIND/',
     ariaLabel: 'Follow Tamil Nadu Volunteers on X (Twitter) (opens in a new tab)',
     icon: (
-      <svg viewBox="0 0 24 24" fill="currentColor" className="h-[15px] w-[15px]" aria-hidden="true">
+      <svg
+        viewBox="0 0 24 24"
+        fill="currentColor"
+        className="h-[20px] w-[20px] shrink-0 text-black dark:text-white"
+        aria-hidden="true"
+      >
         <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231 5.451-6.231Zm-1.161 17.52h1.833L7.084 4.126H5.117L17.083 19.77Z" />
       </svg>
     ),
@@ -79,9 +101,14 @@ const SOCIAL_LINKS: {
     href: 'https://www.linkedin.com/company/tamilnaduvolunteers/posts/',
     ariaLabel: 'Tamil Nadu Volunteers on LinkedIn',
     icon: (
-      <svg viewBox="0 0 24 24" fill="currentColor" className="h-[16px] w-[16px]" aria-hidden="true">
-        <path d="M6.94 8.5H3.56V19.5H6.94V8.5ZM5.25 3.5C4.14 3.5 3.25 4.39 3.25 5.5C3.25 6.6 4.14 7.5 5.25 7.5C6.35 7.5 7.25 6.6 7.25 5.5C7.25 4.39 6.35 3.5 5.25 3.5ZM20.44 13.02C20.44 9.88 18.76 8.22 16.05 8.22C14.12 8.22 13.18 9.28 12.71 10.03V8.5H9.34C9.39 9.45 9.34 19.5 9.34 19.5H12.71V13.36C12.71 13.02 12.74 12.69 12.84 12.45C13.11 11.78 13.73 11.09 14.77 11.09C16.13 11.09 16.68 12.13 16.68 13.65V19.5H20.06V13.02H20.44Z" />
-      </svg>
+      <span
+        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[5px] bg-[#0A66C2] text-white"
+        aria-hidden="true"
+      >
+        <svg viewBox="0 0 24 24" fill="currentColor" className="h-[15px] w-[15px]">
+          <path d="M6.94 8.5H3.56V19.5H6.94V8.5ZM5.25 3.5C4.14 3.5 3.25 4.39 3.25 5.5C3.25 6.6 4.14 7.5 5.25 7.5C6.35 7.5 7.25 6.6 7.25 5.5C7.25 4.39 6.35 3.5 5.25 3.5ZM20.44 13.02C20.44 9.88 18.76 8.22 16.05 8.22C14.12 8.22 13.18 9.28 12.71 10.03V8.5H9.34C9.39 9.45 9.34 19.5 9.34 19.5H12.71V13.36C12.71 13.02 12.74 12.69 12.84 12.45C13.11 11.78 13.73 11.09 14.77 11.09C16.13 11.09 16.68 12.13 16.68 13.65V19.5H20.06V13.02H20.44Z" />
+        </svg>
+      </span>
     ),
   },
   {
@@ -89,8 +116,12 @@ const SOCIAL_LINKS: {
     href: 'https://www.youtube.com/channel/UCipkDG8Ltx0sfX_H7K7ApOA',
     ariaLabel: 'Follow Tamil Nadu Volunteers on YouTube (opens in a new tab)',
     icon: (
-      <svg viewBox="0 0 24 24" fill="currentColor" className="h-[18px] w-[18px]" aria-hidden="true">
-        <path d="M21.58 7.19a2.51 2.51 0 0 0-1.77-1.78C18.25 5 12 5 12 5s-6.25 0-7.81.41A2.51 2.51 0 0 0 2.42 7.19 26.2 26.2 0 0 0 2 12a26.2 26.2 0 0 0 .42 4.81 2.51 2.51 0 0 0 1.77 1.78C5.75 19 12 19 12 19s6.25 0 7.81-.41a2.51 2.51 0 0 0 1.77-1.78A26.2 26.2 0 0 0 22 12a26.2 26.2 0 0 0-.42-4.81ZM10 15V9l5.2 3L10 15Z" />
+      <svg viewBox="0 0 28 20" className="h-[20px] w-[26px] shrink-0" aria-hidden="true">
+        <path
+          fill="#FF0000"
+          d="M27.4 3.1a3.5 3.5 0 0 0-2.5-2.5C22.7 0 14 0 14 0S5.3 0 3.1.6A3.5 3.5 0 0 0 .6 3.1C0 5.3 0 10 0 10s0 4.7.6 6.9a3.5 3.5 0 0 0 2.5 2.5C5.3 20 14 20 14 20s8.7 0 10.9-.6a3.5 3.5 0 0 0 2.5-2.5c.6-2.2.6-6.9.6-6.9s0-4.7-.6-6.9Z"
+        />
+        <path fill="#FFFFFF" d="M11.2 14.3V5.7L18.5 10l-7.3 4.3Z" />
       </svg>
     ),
   },
@@ -141,18 +172,18 @@ export function Footer() {
     'inline-block py-0.5 text-[13.5px] text-[#4E5A50] dark:text-[#BCC7BE] hover:text-[#064B2F] dark:hover:text-[#F5C400] hover:underline decoration-[#F5C400] decoration-2 underline-offset-4 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#064B2F] dark:focus-visible:outline-[#F5C400] rounded-[2px]';
 
   const headingClass =
-    'font-serif text-[16px] font-bold text-[#064B2F] dark:text-[#F5C400] tracking-tight pb-2 mb-4 border-b border-[#064B2F]/18 dark:border-[#F5C400]/25';
+    'font-serif text-[15px] font-bold text-[#064B2F] dark:text-[#F5C400] tracking-tight mb-2.5';
 
   return (
     <footer
       aria-label="Site footer"
-      className="relative z-10 mt-16 bg-[#FBF9F4]/95 dark:bg-[#131915]/95 border-t-[3px] border-[#064B2F] dark:border-[#F5C400] text-[#1D261F] dark:text-[#E5ECE6]"
+      className="relative z-10 mt-[18px] bg-[#FBF9F4]/95 dark:bg-[#131915]/95 border-t-[3px] border-[#064B2F] dark:border-[#F5C400] text-[#1D261F] dark:text-[#E5ECE6]"
     >
-      <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-7 pt-12 pb-8">
-        {/* TOP: Four evenly spaced columns */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-9 lg:gap-10">
+      <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-7 pt-8 pb-6">
+        {/* TOP: Four balanced columns */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-7 lg:gap-8">
           {/* Column 1: About TNV */}
-          <div className="space-y-4">
+          <div className="space-y-3">
             <Link
               to="/"
               onClick={handleHomeClick}
@@ -165,13 +196,13 @@ export function Footer() {
               <h2 className="font-serif text-[15px] font-bold text-[#064B2F] dark:text-[#F5C400]">
                 About Tamil Nadu Volunteers
               </h2>
-              <p className="mt-2 text-[13.5px] leading-relaxed text-[#4E5A50] dark:text-[#BCC7BE]">
+              <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#4E5A50] dark:text-[#BCC7BE]">
                 Tamil Nadu Volunteers is a community-driven initiative dedicated to creating positive social impact through volunteering, awareness, and community participation across Tamil Nadu.
               </p>
             </div>
 
             <nav aria-label="About Tamil Nadu Volunteers links">
-              <ul className="space-y-1.5">
+              <ul className="space-y-1">
                 <li>
                   <a
                     href="https://tamilnaduvolunteers.org"
@@ -204,12 +235,33 @@ export function Footer() {
                 </li>
               </ul>
             </nav>
+
+            {SOCIAL_LINKS.some((social) => Boolean(social.href)) && (
+              <nav
+                aria-label="Tamil Nadu Volunteers social media links"
+                className="pt-0.5 flex flex-wrap items-center justify-start gap-2.5"
+              >
+                {SOCIAL_LINKS.filter((social) => Boolean(social.href)).map((social) => (
+                  <a
+                    key={social.name}
+                    href={social.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={social.ariaLabel}
+                    title={social.name}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] transition-all duration-150 hover:scale-110 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#064B2F] dark:focus-visible:outline-[#F5C400] -ml-0.5 first:ml-[-4px]"
+                  >
+                    {social.icon}
+                  </a>
+                ))}
+              </nav>
+            )}
           </div>
 
           {/* Column 2: Explore */}
           <nav aria-label="Explore TNV News">
             <h2 className={headingClass}>Explore</h2>
-            <ul className="space-y-1.5">
+            <ul className="space-y-1">
               <li>
                 <Link to="/" onClick={handleHomeClick} className={linkClass}>
                   Home
@@ -249,7 +301,7 @@ export function Footer() {
           {/* Column 3: News Categories */}
           <nav aria-label="News categories">
             <h2 className={headingClass}>Categories</h2>
-            <ul className="space-y-1.5">
+            <ul className="space-y-1">
               {FOOTER_CATEGORIES.map((item) => (
                 <li key={item.value}>
                   <button
@@ -267,7 +319,7 @@ export function Footer() {
           {/* Column 4: Contact Details */}
           <div id="footer-contact">
             <h2 className={headingClass}>Contact Details</h2>
-            <address className="not-italic space-y-3.5 text-[13.5px] text-[#4E5A50] dark:text-[#BCC7BE]">
+            <address className="not-italic space-y-2.5 text-[13.5px] text-[#4E5A50] dark:text-[#BCC7BE]">
               {/* Phone */}
               <a
                 href={CONTACT_INFO.phoneHref}
@@ -357,35 +409,8 @@ export function Footer() {
           </div>
         </div>
 
-        {/* MIDDLE: Centered Social Media Section */}
-        {SOCIAL_LINKS.some((social) => Boolean(social.href)) && (
-          <div className="mt-10 pt-7 border-t border-[#DCD5C6] dark:border-[#263029] text-center">
-            <p className="font-serif text-[15px] font-bold text-[#064B2F] dark:text-[#F5C400]">
-              Follow TNV on Social Media
-            </p>
-            <nav
-              aria-label="Tamil Nadu Volunteers social media links"
-              className="mt-4 flex flex-wrap items-center justify-center gap-3"
-            >
-              {SOCIAL_LINKS.filter((social) => Boolean(social.href)).map((social) => (
-                <a
-                  key={social.name}
-                  href={social.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={social.ariaLabel}
-                  title={social.name}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#064B2F]/25 dark:border-[#F5C400]/30 bg-white dark:bg-[#1A211C] text-[#064B2F] dark:text-[#E5ECE6] hover:bg-[#F5C400] hover:border-[#F5C400] hover:text-[#003D26] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#064B2F] dark:focus-visible:outline-[#F5C400]"
-                >
-                  {social.icon}
-                </a>
-              ))}
-            </nav>
-          </div>
-        )}
-
         {/* BOTTOM: Copyright & Legal Links */}
-        <div className="mt-7 pt-5 border-t border-[#DCD5C6] dark:border-[#263029] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#626B64] dark:text-[#9CA89E]">
+        <div className="mt-6 pt-4 border-t border-[#DCD5C6] dark:border-[#263029] flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-[#626B64] dark:text-[#9CA89E]">
           <p className="text-center sm:text-left">
             © {currentYear} Tamil Nadu Volunteers. All Rights Reserved.
           </p>

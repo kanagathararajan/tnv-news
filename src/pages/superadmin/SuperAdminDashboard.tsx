@@ -5,8 +5,8 @@ import {
   BookmarkCheck,
   Check,
   CheckCircle2,
+  ChevronRight,
   Clock,
-  Eye,
   FileText,
   Flag,
   MapPin,
@@ -86,7 +86,7 @@ export function SuperAdminDashboard() {
       ? roleParam
       : 'all',
   );
-  const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
 
   useEffect(() => {
     if (
@@ -735,58 +735,100 @@ export function SuperAdminDashboard() {
             caption="All registered users and read-only roles"
             headers={['Name', 'Email', 'Current Role', 'Assigned Districts', 'Author Access', 'Action']}
           >
-            {filteredUsers.map((u) => (
-              <tr key={u.id} className="hover:bg-[#FAF8F3] dark:hover:bg-[#202621]">
-                <td className="px-4 py-3 font-medium whitespace-nowrap">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedUser(u)}
-                    className="text-left font-medium text-[#141A15] dark:text-white hover:text-[#064B2F] dark:hover:text-[#F5C400] hover:underline cursor-pointer"
-                  >
-                    {u.name}
-                  </button>
-                </td>
-                <td className="px-4 py-3 font-mono text-xs text-[#556357] dark:text-[#A4B0A6] whitespace-nowrap">{u.email}</td>
-                <td className="px-4 py-3 whitespace-nowrap"><RoleBadge role={u.role} /></td>
-                <td className="px-4 py-3 text-xs text-[#3C4B3E] dark:text-[#C5CFC7] max-w-[260px]">
-                  {u.assignedDistrictIds.length > 0
-                    ? u.assignedDistrictIds.map(getDistrictName).join(', ')
-                    : '—'}
-                </td>
-                <td className="px-4 py-3 whitespace-nowrap text-xs">
-                  {u.role === 'volunteer_author' ? (
-                    <span className="font-semibold text-[#064B2F] dark:text-[#7CE0A0]">Enabled (Author)</span>
-                  ) : (
-                    <span className="text-[#8E9B90]">Denied</span>
-                  )}
-                </td>
-                <td className="px-4 py-3 whitespace-nowrap">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedUser(u)}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-[4px] border border-[#CFC9BA] dark:border-[#39423A] text-[#064B2F] dark:text-[#F5C400] bg-white dark:bg-[#1E2520] hover:bg-[#E7F4EC] dark:hover:bg-[#232F27] cursor-pointer transition-colors"
-                  >
-                    <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                    Details
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </AdminTable>
+            {filteredUsers.map((u) => {
+              const isExpanded = expandedUserId === u.id;
+              const panelId = `user-details-panel-${u.id}`;
+              const toggleRow = () =>
+                setExpandedUserId((prev) => (prev === u.id ? null : u.id));
 
-          {selectedUser && (
-            <UserDetails
-              user={selectedUser}
-              users={users}
-              articles={articles}
-              comments={comments}
-              reports={reports}
-              bookmarksByUser={bookmarksByUser}
-              notifications={allNotifications}
-              breakingNews={breakingNews}
-              onClose={() => setSelectedUser(null)}
-            />
-          )}
+              return [
+                <tr
+                  key={u.id}
+                  onClick={toggleRow}
+                  className={`cursor-pointer transition-colors ${
+                    isExpanded
+                      ? 'bg-[#EFF5F0] dark:bg-[#1B261F]'
+                      : 'hover:bg-[#FAF8F3] dark:hover:bg-[#202621]'
+                  }`}
+                >
+                  <td className="px-4 py-3 font-medium whitespace-nowrap">
+                    <button
+                      type="button"
+                      aria-expanded={isExpanded}
+                      aria-controls={panelId}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleRow();
+                      }}
+                      className="inline-flex items-center gap-1.5 text-left font-medium text-[#141A15] dark:text-white hover:text-[#064B2F] dark:hover:text-[#F5C400] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#064B2F] dark:focus-visible:outline-[#F5C400] rounded-[2px]"
+                    >
+                      <ChevronRight
+                        className={`h-4 w-4 shrink-0 text-[#064B2F] dark:text-[#F5C400] transition-transform duration-150 ${
+                          isExpanded ? 'rotate-90' : ''
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <span>{u.name}</span>
+                    </button>
+                  </td>
+                  <td className="px-4 py-3 font-mono text-xs text-[#556357] dark:text-[#A4B0A6] whitespace-nowrap">
+                    {u.email}
+                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    <RoleBadge role={u.role} />
+                  </td>
+                  <td className="px-4 py-3 text-xs text-[#3C4B3E] dark:text-[#C5CFC7] max-w-[260px]">
+                    {u.assignedDistrictIds.length > 0
+                      ? u.assignedDistrictIds.map(getDistrictName).join(', ')
+                      : '—'}
+                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap text-xs">
+                    {u.role === 'volunteer_author' ? (
+                      <span className="font-semibold text-[#064B2F] dark:text-[#7CE0A0]">
+                        Enabled (Author)
+                      </span>
+                    ) : (
+                      <span className="text-[#8E9B90]">Denied</span>
+                    )}
+                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    <button
+                      type="button"
+                      aria-expanded={isExpanded}
+                      aria-controls={panelId}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleRow();
+                      }}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap rounded-[4px] border cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#064B2F] dark:focus-visible:outline-[#F5C400] ${
+                        isExpanded
+                          ? 'bg-[#064B2F] text-white border-[#064B2F] hover:bg-[#003D26] dark:bg-[#F5C400] dark:text-[#003D26] dark:border-[#F5C400] dark:hover:bg-[#E0B300]'
+                          : 'border-[#CFC9BA] dark:border-[#39423A] text-[#064B2F] dark:text-[#F5C400] bg-white dark:bg-[#1E2520] hover:bg-[#E7F4EC] dark:hover:bg-[#232F27]'
+                      }`}
+                    >
+                      {isExpanded ? 'Hide Details' : 'Details'}
+                    </button>
+                  </td>
+                </tr>,
+                isExpanded ? (
+                  <tr key={`${u.id}-details`} id={panelId} className="bg-transparent">
+                    <td colSpan={6} className="p-0 border-0">
+                      <UserDetails
+                        user={u}
+                        users={users}
+                        articles={articles}
+                        comments={comments}
+                        reports={reports}
+                        bookmarksByUser={bookmarksByUser}
+                        notifications={allNotifications}
+                        breakingNews={breakingNews}
+                      />
+                    </td>
+                  </tr>
+                ) : null,
+              ];
+            })}
+          </AdminTable>
         </div>
       )}
 
