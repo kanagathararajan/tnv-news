@@ -583,10 +583,10 @@ export function ReaderReportsSection({
 
         {displayedReports.length === 0 ? (
           <EmptyState
-            title="No reader reports found"
+            title={reports.length === 0 ? 'No reports submitted.' : 'No matching reports found.'}
             description={
-              isOverview
-                ? `There are currently no reports for ${scopeLabel}.`
+              reports.length === 0
+                ? `There are currently no reports submitted for ${scopeLabel}.`
                 : 'Try adjusting your search query or filters.'
             }
           />

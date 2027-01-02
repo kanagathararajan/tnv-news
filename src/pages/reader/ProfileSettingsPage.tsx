@@ -63,7 +63,7 @@ export function ProfileSettingsPage() {
           Profile Settings
         </h1>
         <p className="text-sm text-[#556357] dark:text-[#A4B0A6] mt-1">
-          Changes persist locally in this frontend demonstration.
+          Manage your profile details and district preferences.
         </p>
       </div>
 

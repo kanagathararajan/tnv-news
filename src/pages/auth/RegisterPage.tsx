@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Eye, EyeOff, Info } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { BrandLogo } from '../../components/common/BrandLogo';
 import { ThemeToggle } from '../../components/common/ThemeToggle';
@@ -80,10 +80,6 @@ export function RegisterPage() {
           <h1 className="mt-5 font-serif text-3xl font-bold text-[#104D2B] dark:text-white">
             Register Reader Account
           </h1>
-          <div className="mt-4 p-3 rounded-sm bg-[#FEF6D8] dark:bg-[#31260A] border border-[#F4DF8A] dark:border-[#6A5212] flex items-start gap-2.5 text-xs text-[#6B4A00] dark:text-[#FACC15]">
-            <Info className="h-4 w-4 shrink-0 mt-0.5" />
-            <span>Demonstration registration stored locally in browser state only.</span>
-          </div>
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             {error && (

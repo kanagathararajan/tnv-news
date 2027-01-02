@@ -203,7 +203,7 @@ export function DistrictAdminDashboard() {
     return (
       <EmptyState
         title="District Admin access required"
-        description="Sign in using a District Admin account (e.g. admin.chennai@tnvnews.demo) to manage assigned districts, reviews, reader reports, and authors."
+        description="Sign in using a District Admin account to manage assigned districts, reviews, reader reports, and authors."
         action={
           <Link
             to="/login"
@@ -565,8 +565,18 @@ export function DistrictAdminDashboard() {
 
           {filteredArticles.length === 0 ? (
             <EmptyState
-              title={`No ${statusFilter === 'all' ? '' : statusFilter} articles in ${scopeLabel}`}
-              description="Try switching the status filter or selecting another assigned district."
+              title={
+                statusFilter === 'pending'
+                  ? 'No pending articles.'
+                  : scopedDistrictArticles.length === 0
+                    ? 'No articles available.'
+                    : `No ${statusFilter === 'all' ? '' : statusFilter} articles in ${scopeLabel}`
+              }
+              description={
+                scopedDistrictArticles.length === 0
+                  ? 'Submitted articles assigned to your districts will appear here.'
+                  : 'Try switching the status filter or selecting another assigned district.'
+              }
             />
           ) : (
             <AdminTable

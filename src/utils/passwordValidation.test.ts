@@ -5,7 +5,58 @@ import {
   getPasswordChecks,
   validatePasswordStrength,
 } from './newsLogic';
-import { MOCK_USERS } from '../mock/users';
+import { User } from '../types';
+
+const TEST_USERS: User[] = [
+  {
+    id: 'test-reader',
+    name: 'Test Reader',
+    email: 'reader@example.test',
+    password: 'Password123',
+    role: 'reader',
+    avatarInitials: 'TR',
+    avatarColor: '#176B3A',
+    preferredDistrictIds: ['chennai'],
+    assignedDistrictIds: [],
+    joinedAt: '2026-01-01T00:00:00Z',
+  },
+  {
+    id: 'test-author',
+    name: 'Test Author',
+    email: 'author@example.test',
+    password: 'Password123',
+    role: 'volunteer_author',
+    avatarInitials: 'TA',
+    avatarColor: '#1F5D4A',
+    preferredDistrictIds: ['madurai'],
+    assignedDistrictIds: [],
+    joinedAt: '2026-01-01T00:00:00Z',
+  },
+  {
+    id: 'test-admin',
+    name: 'Test District Admin',
+    email: 'admin@example.test',
+    password: 'Password123',
+    role: 'district_admin',
+    avatarInitials: 'DA',
+    avatarColor: '#104D2B',
+    preferredDistrictIds: ['chennai'],
+    assignedDistrictIds: ['chennai'],
+    joinedAt: '2026-01-01T00:00:00Z',
+  },
+  {
+    id: 'test-super',
+    name: 'Test Super Admin',
+    email: 'super@example.test',
+    password: 'Password123',
+    role: 'super_admin',
+    avatarInitials: 'SA',
+    avatarColor: '#0B361E',
+    preferredDistrictIds: [],
+    assignedDistrictIds: [],
+    joinedAt: '2026-01-01T00:00:00Z',
+  },
+];
 
 test('Password validation accepts passwords meeting all 5 complexity rules', () => {
   const validPasswords = [
@@ -46,15 +97,9 @@ test('Password validation rejects invalid passwords with clear error and exact c
   }
 });
 
-test('Existing demo accounts across all four roles still authenticate with Password123', () => {
-  const demoEmails = [
-    'reader@tnvnews.demo',
-    'author@tnvnews.demo',
-    'admin.chennai@tnvnews.demo',
-    'superadmin@tnvnews.demo',
-  ];
-  for (const email of demoEmails) {
-    const res = authenticateUserCredentials(email, 'Password123', MOCK_USERS);
-    assert.equal(res.success, true, `Expected login success for ${email}`);
+test('Credential verification authenticates valid test fixtures across all four roles', () => {
+  for (const u of TEST_USERS) {
+    const res = authenticateUserCredentials(u.email, 'Password123', TEST_USERS);
+    assert.equal(res.success, true, `Expected login success for ${u.email}`);
   }
 });

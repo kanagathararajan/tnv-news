@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowRight, ChevronDown, Eye, EyeOff, Lock, Mail } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Lock, Mail } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { ThemeToggle } from '../../components/common/ThemeToggle';
 import { TamilNaduSilhouettes } from '../../components/auth/TamilNaduSilhouettes';
-import { BRAND_LOGO_URL, ROLE_SHORT_LABELS } from '../../styles/theme';
+import { BRAND_LOGO_URL } from '../../styles/theme';
 
 const REMEMBERED_EMAIL_KEY = 'tnv_remembered_email';
 
@@ -31,7 +31,7 @@ function BrandEmblem({ sizeClass }: { sizeClass: string }) {
 }
 
 export function LoginPage() {
-  const { login, users, pushToast } = useApp();
+  const { login, pushToast } = useApp();
   const navigate = useNavigate();
   const location = useLocation();
   const fromPath = (location.state as { from?: string } | null)?.from;
@@ -55,8 +55,6 @@ export function LoginPage() {
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [forgotOpen, setForgotOpen] = useState(false);
-
-  const demoAccounts = users.filter((u) => u.isDemoAccount);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -99,12 +97,6 @@ export function LoginPage() {
     } else {
       navigate('/');
     }
-  };
-
-  const prefillAccount = (demoEmail: string) => {
-    setEmail(demoEmail);
-    setPassword('Password123');
-    setError('');
   };
 
   return (
@@ -314,41 +306,6 @@ export function LoginPage() {
             </div>
           </form>
         </section>
-
-        {/* Discreet collapsible demo accounts helper — closed by default to keep login pristine */}
-        {demoAccounts.length > 0 && (
-          <details className="group mt-6 w-full max-w-[460px] text-center">
-            <summary className="list-none inline-flex items-center gap-1.5 text-xs font-medium text-[#626B64] dark:text-[#8E9C92] hover:text-[#064B2F] dark:hover:text-[#F5C400] cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-[#064B2F] rounded-sm px-2 py-1">
-              <span>Demonstration accounts (Password123)</span>
-              <ChevronDown
-                className="h-3.5 w-3.5 transition-transform duration-150 group-open:rotate-180"
-                aria-hidden="true"
-              />
-            </summary>
-            <div className="mt-3 p-3 rounded-[12px] bg-white/90 dark:bg-[#171E1A]/90 border border-[#E2DDD0] dark:border-[#28332C] grid grid-cols-1 sm:grid-cols-2 gap-2 text-left">
-              {demoAccounts.map((acc) => (
-                <button
-                  key={acc.id}
-                  type="button"
-                  onClick={() => prefillAccount(acc.email)}
-                  className="px-3 py-2 rounded-lg border border-[#E5E0D4] dark:border-[#2A352E] hover:border-[#064B2F] dark:hover:border-[#F5C400] bg-[#FAF8F2] dark:bg-[#121815] transition-colors cursor-pointer"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-[#1A241E] dark:text-white truncate">
-                      {acc.demoLabel ?? acc.name}
-                    </span>
-                    <span className="text-[10px] font-medium text-[#064B2F] dark:text-[#F5C400] shrink-0">
-                      {ROLE_SHORT_LABELS[acc.role]}
-                    </span>
-                  </div>
-                  <p className="mt-0.5 text-[11px] text-[#626B64] dark:text-[#9CA89E] truncate">
-                    {acc.email}
-                  </p>
-                </button>
-              ))}
-            </div>
-          </details>
-        )}
       </main>
     </div>
   );

@@ -121,7 +121,7 @@ export function LoginPromptModal() {
           id="login-prompt-desc"
           className="mt-3 text-sm text-[#4A574C] dark:text-[#C5CFC7] leading-relaxed"
         >
-          Please sign in with a demonstration account to{' '}
+          Please sign in to{' '}
           <strong className="font-semibold text-[#104D2B] dark:text-[#FACC15]">
             {loginPromptAction}
           </strong>

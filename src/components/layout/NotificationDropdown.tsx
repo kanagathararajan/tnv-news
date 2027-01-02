@@ -91,7 +91,7 @@ export function NotificationDropdown() {
           <div className="max-h-[340px] overflow-y-auto divide-y divide-[#EAE4D7] dark:divide-[#263029]">
             {notifications.length === 0 ? (
               <p className="p-6 text-center text-sm text-[#626B64] dark:text-[#9CA89E]">
-                No notifications yet.
+                No notifications available.
               </p>
             ) : (
               notifications.slice(0, 6).map((n) => {

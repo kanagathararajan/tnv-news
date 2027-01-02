@@ -266,7 +266,7 @@ export function SuperAdminDashboard() {
     return (
       <EmptyState
         title="Super Admin authorization required"
-        description="Sign in using the Super Admin demonstration account (superadmin@tnvnews.demo) to manage users, district assignments, breaking news, and featured stories."
+        description="Sign in using a Super Admin account to manage users, district assignments, breaking news, and featured stories."
         action={
           <Link to="/login" className="px-4 py-2 text-sm font-semibold rounded-[4px] bg-[#064B2F] text-white">
             Sign in as Super Admin
@@ -731,6 +731,16 @@ export function SuperAdminDashboard() {
             />
           </div>
 
+          {filteredUsers.length === 0 ? (
+            <EmptyState
+              title={users.length === 0 ? 'No users registered.' : 'No matching users'}
+              description={
+                users.length === 0
+                  ? 'Registered accounts will appear here once connected to a backend or created.'
+                  : 'Try adjusting your role filter or search query.'
+              }
+            />
+          ) : (
           <AdminTable
             caption="All registered users and read-only roles"
             headers={['Name', 'Email', 'Current Role', 'Assigned Districts', 'Author Access', 'Action']}
@@ -829,6 +839,7 @@ export function SuperAdminDashboard() {
               ];
             })}
           </AdminTable>
+          )}
         </div>
       )}
 
@@ -1293,6 +1304,22 @@ export function SuperAdminDashboard() {
             </select>
           </div>
 
+          {filteredArticles.length === 0 ? (
+            <EmptyState
+              title={
+                artStatusFilter === 'pending'
+                  ? 'No pending articles.'
+                  : platformArticles.length === 0
+                    ? 'No articles available.'
+                    : 'No matching articles'
+              }
+              description={
+                platformArticles.length === 0
+                  ? 'Submitted and published articles across Tamil Nadu will appear here.'
+                  : 'Try changing the status or district filter.'
+              }
+            />
+          ) : (
           <AdminTable headers={['Article', 'District', 'Date', 'Status', 'Moderation']}>
             {filteredArticles.map((art: Article) => {
               const canModerate = canUserModerateArticle(currentUser, art);
@@ -1339,6 +1366,7 @@ export function SuperAdminDashboard() {
               );
             })}
           </AdminTable>
+          )}
         </div>
       )}
 
@@ -1530,6 +1558,12 @@ export function SuperAdminDashboard() {
             <HeroCarousel articles={featuredArticles} />
           </div>
 
+          {publishedArticles.length === 0 ? (
+            <EmptyState
+              title="No articles available."
+              description="Approved and published articles can be selected for Featured News and Top Stories here."
+            />
+          ) : (
           <AdminTable headers={['Published Story', 'District', 'Featured', 'Top Story (Independent)']}>
             {publishedArticles.map((art) => (
               <tr key={art.id}>
@@ -1568,6 +1602,7 @@ export function SuperAdminDashboard() {
               </tr>
             ))}
           </AdminTable>
+          )}
         </div>
       )}
     </div>

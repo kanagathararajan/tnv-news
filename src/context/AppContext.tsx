@@ -134,7 +134,7 @@ interface AppContextValue {
   toasts: ToastMessage[];
   pushToast: (title: string, description?: string, variant?: ToastMessage['variant']) => void;
   dismissToast: (id: string) => void;
-  resetDemoState: () => Promise<void>;
+  clearLocalData: () => Promise<void>;
 }
 
 const AppContext = createContext<AppContextValue | undefined>(undefined);
@@ -277,7 +277,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
       setCurrentUserId(result.data.id);
       mockApi.persistSession(result.data.id);
-      pushToast(`Welcome back, ${result.data.name}`, 'Simulated demonstration login active.', 'success');
+      pushToast(`Welcome back, ${result.data.name}`, 'Signed in successfully.', 'success');
       return { success: true, user: result.data };
     },
     [users, pushToast],
@@ -310,9 +310,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         preferredDistrictIds: payload.preferredDistrictIds,
         assignedDistrictIds: [],
         hasAuthorPermission: false,
-        bio: 'New Tamil Nadu Volunteers reader account (demonstration).',
+        bio: '',
         joinedAt: new Date().toISOString(),
-        isDemoAccount: false,
       };
       const nextUsers = [...users, newUser];
       setUsers(nextUsers);
@@ -333,7 +332,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
       setCurrentUserId(newUser.id);
       mockApi.persistSession(newUser.id);
-      pushToast('Account created', `Signed in as ${newUser.name} (Reader demo role).`, 'success');
+      pushToast('Account created', `Signed in as ${newUser.name}.`, 'success');
       return { success: true, user: newUser };
     },
     [users, subscriptionsByUser, pushToast],
@@ -1911,8 +1910,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [currentUser, articles, pushToast],
   );
 
-  const resetDemoState = useCallback(async () => {
-    await mockApi.resetDemoData();
+  const clearLocalData = useCallback(async () => {
+    await mockApi.clearLocalData();
     const res = await mockApi.hydrate();
     if (res.success && res.data) {
       setUsers(res.data.users);
@@ -1924,7 +1923,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setBookmarksByUser(res.data.bookmarksByUser);
       setSubscriptionsByUser(res.data.subscriptionsByUser);
       setCurrentUserId(null);
-      pushToast('Demo data reset', 'Restored initial sample stories and accounts.', 'info');
+      pushToast('Local data cleared', 'All local application records have been removed.', 'info');
     }
   }, [pushToast]);
 
@@ -1985,7 +1984,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     toasts,
     pushToast,
     dismissToast,
-    resetDemoState,
+    clearLocalData,
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

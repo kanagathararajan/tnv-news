@@ -8,14 +8,7 @@ import {
   SubscriptionPreference,
   User,
 } from '../types';
-import { MOCK_USERS } from '../mock/users';
-import {
-  MOCK_ARTICLES,
-  MOCK_COMMENTS,
-  MOCK_INITIAL_BREAKING_NEWS,
-  MOCK_INITIAL_NOTIFICATIONS,
-} from '../mock/articles';
-import { MOCK_INITIAL_REPORTS } from '../mock/reports';
+import type { HydratedState } from './apiContract';
 import { PLATFORM_CONFIG } from '../styles/theme';
 import {
   LegacyUserInput,
@@ -26,21 +19,74 @@ import {
   canUserWriteArticles,
   enforceExclusiveDistrictAssignments,
   migrateUserRecord,
-  reconcileSeededDemoAuthorship,
 } from '../utils/newsLogic';
 
-const STORAGE_KEYS = {
-  users: 'tnv_demo_users_v1',
-  articles: 'tnv_demo_articles_v3',
-  comments: 'tnv_demo_comments_v1',
-  breaking: 'tnv_demo_breaking_v1',
-  notifications: 'tnv_demo_notifications_v1',
-  bookmarks: 'tnv_demo_bookmarks_v1',
-  subscriptions: 'tnv_demo_subscriptions_v1',
-  reports: 'tnv_demo_reports_v1',
-  sessionUserId: 'tnv_demo_session_user_id_v1',
-  theme: 'tnv_demo_theme_v1',
+export type { HydratedState };
+
+/**
+ * Neutral storage keys used by the local frontend adapter until a real backend is connected.
+ * These keys start empty and never seed predefined demo records.
+ */
+export const STORAGE_KEYS = {
+  users: 'tnv_users_v1',
+  articles: 'tnv_articles_v1',
+  comments: 'tnv_comments_v1',
+  breaking: 'tnv_breaking_v1',
+  notifications: 'tnv_notifications_v1',
+  bookmarks: 'tnv_bookmarks_v1',
+  subscriptions: 'tnv_subscriptions_v1',
+  reports: 'tnv_reports_v1',
+  sessionUserId: 'tnv_session_user_id_v1',
+  theme: 'tnv_theme_v1',
 } as const;
+
+/**
+ * Legacy demonstration storage keys removed automatically on hydration
+ * so stale demo records never repopulate the app. Unrelated browser storage is untouched.
+ */
+export const LEGACY_DEMO_STORAGE_KEYS = [
+  'tnv_demo_users_v1',
+  'tnv_demo_articles_v3',
+  'tnv_demo_comments_v1',
+  'tnv_demo_breaking_v1',
+  'tnv_demo_notifications_v1',
+  'tnv_demo_bookmarks_v1',
+  'tnv_demo_subscriptions_v1',
+  'tnv_demo_reports_v1',
+  'tnv_demo_session_user_id_v1',
+] as const;
+
+const LEGACY_DEMO_THEME_KEY = 'tnv_demo_theme_v1';
+
+const EMPTY_BREAKING_NEWS: BreakingNewsState = {
+  isActive: false,
+  headline: '',
+  articleId: null,
+  updatedAt: '',
+  updatedByName: '',
+};
+
+/**
+ * Removes legacy demonstration data keys from localStorage while preserving
+ * unrelated browser storage and migrating the user's light/dark theme preference.
+ */
+export function cleanupLegacyDemoStorage(): void {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    for (const key of LEGACY_DEMO_STORAGE_KEYS) {
+      localStorage.removeItem(key);
+    }
+    const legacyTheme = localStorage.getItem(LEGACY_DEMO_THEME_KEY);
+    if (legacyTheme !== null) {
+      if (localStorage.getItem(STORAGE_KEYS.theme) === null && (legacyTheme === 'dark' || legacyTheme === 'light')) {
+        localStorage.setItem(STORAGE_KEYS.theme, legacyTheme);
+      }
+      localStorage.removeItem(LEGACY_DEMO_THEME_KEY);
+    }
+  } catch {
+    // Ignore storage access errors (private browsing / restricted storage environments)
+  }
+}
 
 function delay(ms: number = PLATFORM_CONFIG.mockNetworkDelayMs): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -48,6 +94,7 @@ function delay(ms: number = PLATFORM_CONFIG.mockNetworkDelayMs): Promise<void> {
 
 function readJson<T>(key: string, fallback: T): T {
   try {
+    if (typeof localStorage === 'undefined') return fallback;
     const raw = localStorage.getItem(key);
     if (!raw) return fallback;
     const parsed: unknown = JSON.parse(raw);
@@ -72,6 +119,7 @@ function readRecord<T>(key: string, fallback: Record<string, T>): Record<string,
 
 function readStringSafe(key: string): string | null {
   try {
+    if (typeof localStorage === 'undefined') return null;
     return localStorage.getItem(key);
   } catch {
     return null;
@@ -80,6 +128,7 @@ function readStringSafe(key: string): string | null {
 
 function writeJson<T>(key: string, value: T): boolean {
   try {
+    if (typeof localStorage === 'undefined') return false;
     localStorage.setItem(key, JSON.stringify(value));
     return true;
   } catch {
@@ -87,103 +136,40 @@ function writeJson<T>(key: string, value: T): boolean {
   }
 }
 
-export interface HydratedState {
-  users: User[];
-  articles: Article[];
-  comments: ArticleComment[];
-  breakingNews: BreakingNewsState;
-  notifications: AppNotification[];
-  bookmarksByUser: Record<string, string[]>;
-  subscriptionsByUser: Record<string, SubscriptionPreference[]>;
-  reports: ArticleReport[];
-  currentUserId: string | null;
-}
-
 /**
- * Simulated REST API Service Layer.
- * Swap individual methods here with real `fetch('/api/...')` calls when the backend is ready.
+ * Local Storage Adapter Layer.
+ *
+ * All demonstration seeds and automatic repopulation logic have been removed.
+ * A fresh session starts with empty collections and no authenticated user.
+ * Replace individual methods with real backend service calls matching
+ * `src/services/apiContract.ts` during backend integration.
  */
 export const mockApi = {
   async hydrate(): Promise<ApiResult<HydratedState>> {
-    await delay(120);
-    const defaultSubs: Record<string, SubscriptionPreference[]> = {
-      'user-reader-1': [
-        { districtId: 'chennai', instantAlerts: true, dailyDigest: false },
-        { districtId: 'madurai', instantAlerts: true, dailyDigest: true },
-      ],
-      'user-author-1': [
-        { districtId: 'madurai', instantAlerts: true, dailyDigest: false },
-      ],
-    };
-    const defaultBookmarks: Record<string, string[]> = {
-      'user-reader-1': ['art-101', 'art-104'],
-    };
-    const rawUsers = readArray<LegacyUserInput>(STORAGE_KEYS.users, MOCK_USERS).filter(
+    cleanupLegacyDemoStorage();
+    await delay(0);
+
+    const rawUsers = readArray<LegacyUserInput>(STORAGE_KEYS.users, []).filter(
       (u) => u && typeof u === 'object' && typeof u.id === 'string' && typeof u.email === 'string',
     );
-    const safeRawUsers = rawUsers.length > 0 ? rawUsers : MOCK_USERS;
-    const migratedUsers = safeRawUsers.map((u) => migrateUserRecord(u));
-    const existingIds = new Set(migratedUsers.map((u) => u.id));
-    // Safely append any missing Author records from MOCK_USERS without deleting or overwriting existing accounts
-    const missingAuthors = MOCK_USERS.filter(
-      (mu) => mu.role === 'volunteer_author' && !existingIds.has(mu.id),
-    );
-    const mergedUsers =
-      missingAuthors.length > 0 ? [...migratedUsers, ...missingAuthors] : migratedUsers;
-    // Strictly enforce one-to-many exclusive district ownership without deleting users
-    const users = enforceExclusiveDistrictAssignments(mergedUsers);
+    const migratedUsers = rawUsers.map((u) => migrateUserRecord(u));
+    const users = enforceExclusiveDistrictAssignments(migratedUsers);
+
     const exclusivityChanged = users.some(
       (u, idx) =>
-        u.assignedDistrictIds.join(',') !== mergedUsers[idx].assignedDistrictIds.join(','),
+        u.assignedDistrictIds.join(',') !== migratedUsers[idx].assignedDistrictIds.join(','),
     );
-
-    // Safely migrate legacy articles that used the shared user-author-1 ID for distinct authors
-    const authorIdByName = new Map(
-      users
-        .filter((u) => u.role === 'volunteer_author')
-        .map((u) => [u.name.trim().toLowerCase(), u.id]),
-    );
-    const rawArticles = readArray<Article>(STORAGE_KEYS.articles, MOCK_ARTICLES).filter(
-      (art) => art && typeof art === 'object' && typeof art.id === 'string',
-    );
-    const legacyMigratedArticles = rawArticles.map((art) => {
-      const authorNameKey = typeof art.authorName === 'string' ? art.authorName.trim().toLowerCase() : '';
-      const matchedId = authorNameKey ? authorIdByName.get(authorNameKey) : undefined;
-      if (matchedId && matchedId !== art.authorId && art.authorId === 'user-author-1') {
-        return { ...art, authorId: matchedId };
-      }
-      return art;
-    });
-    const authorshipReconciliation = reconcileSeededDemoAuthorship(
-      legacyMigratedArticles,
-      users,
-    );
-    const articles = authorshipReconciliation.articles;
-    const legacyAuthorIdChanged = legacyMigratedArticles.some(
-      (art, idx) => art.authorId !== rawArticles[idx]?.authorId,
-    );
-
-    // Persist migrated shape only when actual changes occurred (never reset localStorage)
-    const usersChanged =
-      missingAuthors.length > 0 ||
-      exclusivityChanged ||
-      safeRawUsers.some(
-        (u) =>
-          !Array.isArray(u.assignedDistrictIds) ||
-          Boolean(u.hasAuthorPermission) ||
-          'primaryDistrictId' in u ||
-          'secondaryDistrictId' in u,
-      );
-    if (usersChanged) {
+    if (exclusivityChanged) {
       writeJson(STORAGE_KEYS.users, users);
     }
-    if (authorshipReconciliation.changed || legacyAuthorIdChanged) {
-      writeJson(STORAGE_KEYS.articles, articles);
-    }
+
+    const articles = readArray<Article>(STORAGE_KEYS.articles, []).filter(
+      (art) => art && typeof art === 'object' && typeof art.id === 'string',
+    );
 
     const rawBreaking = readJson<Partial<BreakingNewsState>>(
       STORAGE_KEYS.breaking,
-      MOCK_INITIAL_BREAKING_NEWS,
+      EMPTY_BREAKING_NEWS,
     );
     const breakingNews: BreakingNewsState =
       rawBreaking && typeof rawBreaking === 'object' && typeof rawBreaking.isActive === 'boolean'
@@ -191,40 +177,41 @@ export const mockApi = {
             isActive: rawBreaking.isActive,
             headline: typeof rawBreaking.headline === 'string' ? rawBreaking.headline : '',
             articleId: typeof rawBreaking.articleId === 'string' ? rawBreaking.articleId : null,
-            updatedAt:
-              typeof rawBreaking.updatedAt === 'string'
-                ? rawBreaking.updatedAt
-                : MOCK_INITIAL_BREAKING_NEWS.updatedAt,
+            updatedAt: typeof rawBreaking.updatedAt === 'string' ? rawBreaking.updatedAt : '',
             updatedByName:
-              typeof rawBreaking.updatedByName === 'string'
-                ? rawBreaking.updatedByName
-                : MOCK_INITIAL_BREAKING_NEWS.updatedByName,
+              typeof rawBreaking.updatedByName === 'string' ? rawBreaking.updatedByName : '',
           }
-        : MOCK_INITIAL_BREAKING_NEWS;
+        : EMPTY_BREAKING_NEWS;
+
+    // Never keep a dangling session pointer for a removed or missing account.
+    const storedSessionId = readStringSafe(STORAGE_KEYS.sessionUserId);
+    const currentUserId =
+      storedSessionId && users.some((u) => u.id === storedSessionId) ? storedSessionId : null;
+    if (storedSessionId && !currentUserId) {
+      try {
+        localStorage.removeItem(STORAGE_KEYS.sessionUserId);
+      } catch {
+        // Ignore storage access errors
+      }
+    }
 
     return {
       success: true,
       data: {
         users,
         articles,
-        comments: readArray<ArticleComment>(STORAGE_KEYS.comments, MOCK_COMMENTS),
+        comments: readArray<ArticleComment>(STORAGE_KEYS.comments, []),
         breakingNews,
-        notifications: readArray<AppNotification>(
-          STORAGE_KEYS.notifications,
-          MOCK_INITIAL_NOTIFICATIONS,
-        ),
-        bookmarksByUser: readRecord<string[]>(STORAGE_KEYS.bookmarks, defaultBookmarks),
-        subscriptionsByUser: readRecord<SubscriptionPreference[]>(
-          STORAGE_KEYS.subscriptions,
-          defaultSubs,
-        ),
-        reports: readArray<ArticleReport>(STORAGE_KEYS.reports, MOCK_INITIAL_REPORTS),
-        currentUserId: readStringSafe(STORAGE_KEYS.sessionUserId),
+        notifications: readArray<AppNotification>(STORAGE_KEYS.notifications, []),
+        bookmarksByUser: readRecord<string[]>(STORAGE_KEYS.bookmarks, {}),
+        subscriptionsByUser: readRecord<SubscriptionPreference[]>(STORAGE_KEYS.subscriptions, {}),
+        reports: readArray<ArticleReport>(STORAGE_KEYS.reports, []),
+        currentUserId,
       },
     };
   },
 
-  // Service-layer authorization guards (mirror server-side API middleware checks)
+  // UX-level authorization guards (must be enforced server-side in production)
   authorizeArticleCreation(actor: User | null): ApiResult<true> {
     if (!actor) {
       return { success: false, error: 'Authentication required to create articles.' };
@@ -373,28 +360,49 @@ export const mockApi = {
   },
 
   persistSession(userId: string | null) {
-    if (userId) {
-      localStorage.setItem(STORAGE_KEYS.sessionUserId, userId);
-    } else {
-      localStorage.removeItem(STORAGE_KEYS.sessionUserId);
+    try {
+      if (typeof localStorage === 'undefined') return;
+      if (userId) {
+        localStorage.setItem(STORAGE_KEYS.sessionUserId, userId);
+      } else {
+        localStorage.removeItem(STORAGE_KEYS.sessionUserId);
+      }
+    } catch {
+      // Ignore storage access errors
     }
   },
 
   loadTheme(): 'light' | 'dark' {
-    const saved = localStorage.getItem(STORAGE_KEYS.theme);
-    return saved === 'dark' ? 'dark' : 'light';
+    try {
+      if (typeof localStorage === 'undefined') return 'light';
+      cleanupLegacyDemoStorage();
+      const saved = localStorage.getItem(STORAGE_KEYS.theme);
+      return saved === 'dark' ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
   },
 
   persistTheme(theme: 'light' | 'dark') {
-    localStorage.setItem(STORAGE_KEYS.theme, theme);
+    try {
+      if (typeof localStorage === 'undefined') return;
+      localStorage.setItem(STORAGE_KEYS.theme, theme);
+    } catch {
+      // Ignore storage access errors
+    }
   },
 
+  /**
+   * Local adapter login check against registered accounts in browser storage.
+   * Replace with server-side credential verification and secure session management
+   * before production deployment.
+   */
   async login(
     email: string,
     password: string,
     users: User[],
   ): Promise<ApiResult<User>> {
-    await delay(260);
+    await delay(120);
     const result = authenticateUserCredentials(email, password, users);
     if (!result.success || !result.user) {
       return {
@@ -405,11 +413,21 @@ export const mockApi = {
     return { success: true, data: result.user };
   },
 
-  async resetDemoData(): Promise<void> {
-    Object.values(STORAGE_KEYS).forEach((key) => {
-      if (key !== STORAGE_KEYS.theme) {
-        localStorage.removeItem(key);
-      }
-    });
+  /**
+   * Clears TNV News local records and legacy demo keys without affecting unrelated
+   * browser storage or the user's selected theme.
+   */
+  async clearLocalData(): Promise<void> {
+    try {
+      if (typeof localStorage === 'undefined') return;
+      cleanupLegacyDemoStorage();
+      Object.values(STORAGE_KEYS).forEach((key) => {
+        if (key !== STORAGE_KEYS.theme) {
+          localStorage.removeItem(key);
+        }
+      });
+    } catch {
+      // Ignore storage access errors
+    }
   },
 };

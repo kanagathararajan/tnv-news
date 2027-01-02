@@ -11,7 +11,7 @@ import {
 } from '../../utils/newsLogic';
 import { EmptyState } from '../../components/common/States';
 
-const DEFAULT_PREVIEW_IMG = '/src/assets/images/tnv_chennai_cleanup_1797861408083.jpg';
+const DEFAULT_PREVIEW_IMG = '';
 
 export function SubmitArticlePage() {
   const { currentUser, articles, submitArticle, updateArticle, pushToast } = useApp();
@@ -69,7 +69,7 @@ export function SubmitArticlePage() {
         description={
           currentUser
             ? 'Only users with the Author role can write or submit articles. Your current account does not have article-writing permission.'
-            : 'Sign in with an Author account (e.g. author@tnvnews.demo) to write and submit articles into the district review queue.'
+            : 'Sign in with an Author account to write and submit articles into the district review queue.'
         }
         action={
           currentUser ? (
@@ -311,12 +311,16 @@ export function SubmitArticlePage() {
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-start">
             <div className="sm:col-span-5 relative aspect-[16/10] rounded-[4px] overflow-hidden border border-[#DFD9CC] dark:border-[#29322C] bg-[#EFECE3] dark:bg-[#1E261F]">
-              {coverImage && (
+              {coverImage ? (
                 <img
                   src={coverImage}
                   alt="Cover preview"
                   className="w-full h-full object-cover"
                 />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center px-4 text-center text-xs text-[#626B64] dark:text-[#9CA89E]">
+                  No cover image selected
+                </div>
               )}
               {coverImage !== DEFAULT_PREVIEW_IMG && (
                 <button

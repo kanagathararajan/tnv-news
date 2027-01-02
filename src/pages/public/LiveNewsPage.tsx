@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Radio, ArrowRight, ShieldAlert } from 'lucide-react';
+import { Radio, ArrowRight } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { getDistrictName } from '../../mock/districts';
 import { formatRelativeTime, getAuthorizedBreakingNewsArticle } from '../../utils/newsLogic';
@@ -125,10 +125,6 @@ export function LiveNewsPage() {
               <p><strong className="text-[#141A15] dark:text-white">District:</strong> {getDistrictName(featuredLive.districtId)}</p>
               <p><strong className="text-[#141A15] dark:text-white">Correspondent:</strong> {featuredLive.authorName}</p>
               <p><strong className="text-[#141A15] dark:text-white">Category:</strong> {featuredLive.category}</p>
-            </div>
-            <div className="p-3 rounded-sm bg-[#FEF6D8] dark:bg-[#31260A] border border-[#F4DF8A] dark:border-[#6A5212] flex items-start gap-2.5 text-xs text-[#6B4A00] dark:text-[#FACC15]">
-              <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" />
-              <span>Simulated breaking-news alert for frontend demonstration only.</span>
             </div>
           </aside>
         </div>

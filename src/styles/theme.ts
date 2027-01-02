@@ -86,7 +86,5 @@ export const HEADER_MORE_CATEGORIES: HeaderCategoryItem[] = [
  */
 export const PLATFORM_CONFIG = {
   allowReadersToSubmitArticles: false,
-  mockNetworkDelayMs: 220,
-  demoNoticeText:
-    'Demonstration Edition — Fictional sample reports & simulated frontend authentication. No backend or database connected.',
+  mockNetworkDelayMs: 0,
 } as const;

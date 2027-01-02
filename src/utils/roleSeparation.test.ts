@@ -81,7 +81,7 @@ const basePayload = {
   title: 'Civic Water Audit Completed in Madurai',
   summary: 'Volunteers mapped 18 neighbourhood recharge pits.',
   content: 'Paragraph one.\n\nParagraph two.',
-  coverImage: '/src/assets/images/tnv_chennai_cleanup_1797861408083.jpg',
+  coverImage: '',
   imageCaption: 'Civic audit',
   districtId: 'madurai',
   category: 'Environment' as const,
@@ -192,70 +192,86 @@ test('Role separation: moderation strictly scopes District Admin to assigned dis
   );
 });
 
-test('Role separation: fresh MOCK_ARTICLES has zero non-Author attributions and consistent author IDs/names', () => {
-  const userById = new Map<string, User>(MOCK_USERS.map((u) => [u.id, u]));
-  for (const art of MOCK_ARTICLES) {
-    const owner = userById.get(art.authorId);
-    assert.ok(owner, `Article ${art.id} authorId ${art.authorId} must exist in MOCK_USERS`);
-    assert.equal(
-      owner.role,
-      'volunteer_author',
-      `Article ${art.id} must belong to volunteer_author, found ${owner.role}`,
-    );
-    assert.equal(
-      art.authorName,
-      owner.name,
-      `Article ${art.id} authorName (${art.authorName}) must match ${owner.name}`,
-    );
-  }
-
-  const realSuperAdmin = MOCK_USERS.find((u) => u.role === 'super_admin')!;
-  for (const art of MOCK_ARTICLES) {
-    assert.equal(
-      canUserModerateArticle(realSuperAdmin, art),
-      art.status !== 'draft' && art.status !== 'removed',
-      `Super Admin should be able to moderate non-draft/non-removed mock article ${art.id}`,
-    );
-  }
+test('Role separation: production handover mock collections are empty with zero seeded accounts or articles', () => {
+  assert.equal(MOCK_USERS.length, 0);
+  assert.equal(MOCK_ARTICLES.length, 0);
 });
 
-test('Role separation: legacy localStorage reconciliation fixes only art-107/art-109 and reports unrelated conflicts untouched', () => {
-  const baseArt107: Article = {
-    ...MOCK_ARTICLES.find((a) => a.id === 'art-107')!,
+test('Role separation: legacy localStorage reconciliation fixes only art-107/art-109 fixtures and reports unrelated conflicts untouched', () => {
+  const fixtureAuthor4: User = {
+    ...author,
+    id: 'user-author-4',
+    name: 'Fixture Author Four',
+    email: 'author4@test.demo',
+  };
+  const fixtureAuthor8: User = {
+    ...author,
+    id: 'user-author-8',
+    name: 'Fixture Author Eight',
+    email: 'author8@test.demo',
+  };
+  const fixtureSuper: User = {
+    ...superAdmin,
+    id: 'user-super-admin',
+    name: 'Fixture Super',
+    email: 'superfixture@test.demo',
+  };
+  const fixtureUsers = [fixtureAuthor4, fixtureAuthor8, fixtureSuper];
+
+  const baseFixtureArticle: Article = {
+    id: 'art-fixture-base',
+    title: 'Fixture Article',
+    summary: 'Fixture summary',
+    content: ['Fixture paragraph.'],
+    coverImage: '',
+    imageCaption: 'Fixture caption',
+    districtId: 'chennai',
+    category: 'Environment',
     authorId: 'user-super-admin',
-    authorName: 'Aravindhan Balasubramanian',
+    authorName: 'Fixture Super',
     authorDesignation: 'State Editorial Director',
+    publishedAt: '2026-12-01T09:00:00Z',
+    submittedAt: '2026-12-01T08:00:00Z',
+    readTimeMinutes: 2,
+    status: 'approved',
+    isFeatured: false,
+    isTopStory: false,
+    likedByUserIds: [],
+    likeEvents: [],
+    likesBaseCount: 0,
+    isFictionalDemo: false,
+  };
+
+  const baseArt107: Article = {
+    ...baseFixtureArticle,
+    id: 'art-107',
     likesBaseCount: 222,
     likedByUserIds: ['user-reader-1'],
     isFeatured: true,
     isFictionalDemo: true,
   };
   const baseArt109: Article = {
-    ...MOCK_ARTICLES.find((a) => a.id === 'art-109')!,
-    authorId: 'user-super-admin',
-    authorName: 'Aravindhan Balasubramanian',
-    authorDesignation: 'State Editorial Director',
+    ...baseFixtureArticle,
+    id: 'art-109',
     isFictionalDemo: true,
   };
   const customHistoricalConflict: Article = {
-    ...MOCK_ARTICLES.find((a) => a.id === 'art-101')!,
+    ...baseFixtureArticle,
     id: 'art-custom-historical-999',
     title: 'Historical Editorial Note',
-    authorId: 'user-super-admin',
-    authorName: 'Aravindhan Balasubramanian',
     isFictionalDemo: false,
   };
 
   const result = reconcileSeededDemoAuthorship(
     [baseArt107, baseArt109, customHistoricalConflict],
-    MOCK_USERS,
+    fixtureUsers,
   );
   assert.equal(result.changed, true);
   assert.deepEqual(result.reconciledIds, ['art-107', 'art-109']);
 
   const fixed107 = result.articles.find((a) => a.id === 'art-107')!;
   assert.equal(fixed107.authorId, 'user-author-4');
-  assert.equal(fixed107.authorName, 'Lakshmi Venkatesh');
+  assert.equal(fixed107.authorName, 'Fixture Author Four');
   assert.equal(fixed107.likesBaseCount, 222);
   assert.deepEqual(fixed107.likedByUserIds, ['user-reader-1']);
   assert.equal(fixed107.isFeatured, true);
@@ -264,7 +280,7 @@ test('Role separation: legacy localStorage reconciliation fixes only art-107/art
 
   const fixed109 = result.articles.find((a) => a.id === 'art-109')!;
   assert.equal(fixed109.authorId, 'user-author-8');
-  assert.equal(fixed109.authorName, 'Kavitha Ramesh');
+  assert.equal(fixed109.authorName, 'Fixture Author Eight');
   assert.equal(fixed109.title, baseArt109.title);
 
   // Unrelated historical record is NOT silently reassigned and IS reported as a conflict

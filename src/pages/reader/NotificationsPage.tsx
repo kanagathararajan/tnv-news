@@ -53,8 +53,8 @@ export function NotificationsPage() {
 
       {notifications.length === 0 ? (
         <EmptyState
-          title="You are all caught up"
-          description="No notifications have been dispatched for your followed districts yet."
+          title="No notifications available."
+          description="Notifications will appear here when articles are published or editorial updates are dispatched."
         />
       ) : (
         <div className="divide-y divide-[#DCE2D9] dark:divide-[#2B332C] border border-[#DCE2D9] dark:border-[#2B332C] rounded-sm bg-white dark:bg-[#1A1E1B]">

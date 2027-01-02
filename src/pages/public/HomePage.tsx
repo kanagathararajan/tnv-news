@@ -197,15 +197,25 @@ export function HomePage() {
 
             {latestDispatches.length === 0 ? (
               <EmptyState
-                title="No articles published in the last 24 hours"
-                description="Latest Dispatches automatically displays only approved stories published within the rolling previous 24 hours. Explore older coverage in the archive."
+                title={
+                  approvedArticles.length === 0
+                    ? 'No articles available.'
+                    : 'No articles published in the last 24 hours'
+                }
+                description={
+                  approvedArticles.length === 0
+                    ? 'Published dispatches will appear here once articles are submitted and approved.'
+                    : 'Latest Dispatches automatically displays only approved stories published within the rolling previous 24 hours. Explore older coverage in the archive.'
+                }
                 action={
-                  <Link
-                    to="/search"
-                    className="px-4 py-2 text-xs font-semibold rounded-[4px] bg-[#064B2F] hover:bg-[#003D26] text-white"
-                  >
-                    Browse Full Archive
-                  </Link>
+                  approvedArticles.length > 0 ? (
+                    <Link
+                      to="/search"
+                      className="px-4 py-2 text-xs font-semibold rounded-[4px] bg-[#064B2F] hover:bg-[#003D26] text-white"
+                    >
+                      Browse Full Archive
+                    </Link>
+                  ) : undefined
                 }
               />
             ) : (
@@ -284,7 +294,7 @@ export function HomePage() {
 
         {whatsHappeningArticles.length === 0 ? (
           <EmptyState
-            title="No published articles available yet"
+            title="No articles available."
             description="Approved dispatches from across Tamil Nadu will appear here once published."
           />
         ) : (

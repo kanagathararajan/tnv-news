@@ -25,7 +25,8 @@ export interface User {
   id: string;
   name: string;
   email: string;
-  password?: string; // Demo-only; never exposed by a real backend
+  /** Legacy frontend-only field; real authentication must be verified strictly server-side and never returned to the client. */
+  password?: string;
   role: UserRole;
   avatarInitials: string;
   avatarColor: string;
@@ -36,7 +37,9 @@ export interface User {
   hasAuthorPermission?: boolean;
   bio?: string;
   joinedAt: string;
+  /** @deprecated Legacy demo metadata retained solely for type compatibility. */
   isDemoAccount?: boolean;
+  /** @deprecated Legacy demo metadata retained solely for type compatibility. */
   demoLabel?: string;
 }
 

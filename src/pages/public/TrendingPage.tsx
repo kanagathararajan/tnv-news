@@ -35,7 +35,7 @@ export function TrendingPage() {
 
       {trendingArticles.length === 0 ? (
         <EmptyState
-          title="No trending articles right now"
+          title="No trending articles yet."
           description="Published articles automatically appear here once readers like them within the rolling 24-hour window."
         />
       ) : (

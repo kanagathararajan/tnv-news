@@ -451,11 +451,6 @@ export function ArticleDetailPage() {
           ))}
         </article>
 
-        {/* Notice */}
-        <div className="mt-8 p-3.5 rounded-sm bg-[#F2F6F0] dark:bg-[#1B211C] border border-[#DCE2D9] dark:border-[#2B332C] text-xs text-[#4F5D51] dark:text-[#A4B0A6]">
-          Sample editorial dispatch created for TNV News Phase 1 demonstration. Not a real news report.
-        </div>
-
         {/* Comments & Threaded Replies (approved published articles only) */}
         {isApproved && (
         <section id="comments" className="mt-12 pt-8 border-t-2 border-[#176B3A] dark:border-[#FACC15] space-y-6">
